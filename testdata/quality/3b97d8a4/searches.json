@@ -1,6 +1,6 @@
 {
   "market": "GB",
-  "recorded": "2026-11-03",
+  "recorded": "2026-12-20",
   "searches": [
     {
       "track": "I Apologise If You Feel Something",
@@ -209,6 +209,17 @@
           "releaseDatePrecision": "day"
         },
         {
+          "id": "3SsnknDqxLDOBhMimcwIPP",
+          "title": "Sleepwalking - L.I.V.E. In São Paulo (Live Immersive Virtual Experiment)",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "L.I.V.E. In São Paulo (Live Immersive Virtual Experiment)",
+          "albumType": "album",
+          "releaseDate": "2026-04-10",
+          "releaseDatePrecision": "day"
+        },
+        {
           "id": "3sWWkZy3V3uqcPsYZdXntj",
           "title": "Sleepwalking - Instrumental",
           "artists": [
@@ -220,14 +231,14 @@
           "releaseDatePrecision": "day"
         },
         {
-          "id": "3SsnknDqxLDOBhMimcwIPP",
-          "title": "Sleepwalking - L.I.V.E. In São Paulo (Live Immersive Virtual Experiment)",
+          "id": "5OomSPKKwQqazfzzDZ7pa4",
+          "title": "Sleepwalking - Live at the Royal Albert Hall",
           "artists": [
             "Bring Me The Horizon"
           ],
-          "album": "L.I.V.E. In São Paulo (Live Immersive Virtual Experiment)",
+          "album": "Live at the Royal Albert Hall",
           "albumType": "album",
-          "releaseDate": "2026-04-10",
+          "releaseDate": "2020-10-28",
           "releaseDatePrecision": "day"
         },
         {
@@ -240,17 +251,6 @@
           "album": "Lo-files",
           "albumType": "album",
           "releaseDate": "2025-07-11",
-          "releaseDatePrecision": "day"
-        },
-        {
-          "id": "5OomSPKKwQqazfzzDZ7pa4",
-          "title": "Sleepwalking - Live at the Royal Albert Hall",
-          "artists": [
-            "Bring Me The Horizon"
-          ],
-          "album": "Live at the Royal Albert Hall",
-          "albumType": "album",
-          "releaseDate": "2020-10-28",
           "releaseDatePrecision": "day"
         }
       ]
@@ -326,6 +326,17 @@
           "releaseDatePrecision": "day"
         },
         {
+          "id": "6FZFdnkWL4y3ALbU2gsOa7",
+          "title": "Shadow Moses - Live at the Royal Albert Hall",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "Live at the Royal Albert Hall",
+          "albumType": "album",
+          "releaseDate": "2020-10-28",
+          "releaseDatePrecision": "day"
+        },
+        {
           "id": "1mdSf2B1wLuUl3XQQEtc00",
           "title": "shadowm0ses.frq",
           "artists": [
@@ -335,17 +346,6 @@
           "album": "Lo-files",
           "albumType": "album",
           "releaseDate": "2025-07-11",
-          "releaseDatePrecision": "day"
-        },
-        {
-          "id": "6FZFdnkWL4y3ALbU2gsOa7",
-          "title": "Shadow Moses - Live at the Royal Albert Hall",
-          "artists": [
-            "Bring Me The Horizon"
-          ],
-          "album": "Live at the Royal Albert Hall",
-          "albumType": "album",
-          "releaseDate": "2020-10-28",
           "releaseDatePrecision": "day"
         }
       ]
@@ -364,6 +364,19 @@
           "album": "That's The Spirit",
           "albumType": "album",
           "releaseDate": "2015-09-11",
+          "releaseDatePrecision": "day"
+        },
+        {
+          "id": "3acx1ihmDb8c9EnMF8k6HJ",
+          "title": "Happier",
+          "artists": [
+            "YUNGBLUD",
+            "Oli Sykes",
+            "Bring Me The Horizon"
+          ],
+          "album": "Alt Metal",
+          "albumType": "compilation",
+          "releaseDate": "2026-05-22",
           "releaseDatePrecision": "day"
         },
         {
@@ -389,19 +402,6 @@
           "releaseDatePrecision": "day"
         },
         {
-          "id": "3acx1ihmDb8c9EnMF8k6HJ",
-          "title": "Happier",
-          "artists": [
-            "YUNGBLUD",
-            "Oli Sykes",
-            "Bring Me The Horizon"
-          ],
-          "album": "Alt Metal",
-          "albumType": "compilation",
-          "releaseDate": "2026-05-22",
-          "releaseDatePrecision": "day"
-        },
-        {
           "id": "0ChMOU9Q1J0kQVCiFYIBQR",
           "title": "Happy Song - Live at the Royal Albert Hall",
           "artists": [
@@ -410,6 +410,174 @@
           "album": "Live at the Royal Albert Hall",
           "albumType": "album",
           "releaseDate": "2020-10-28",
+          "releaseDatePrecision": "day"
+        }
+      ]
+    },
+    {
+      "track": "The Comedown / (I Used to Make Out With) Medusa / Diamonds Aren't Forever / Re: They Have No Reflections",
+      "artist": "Bring Me the Horizon",
+      "query": "track:\"The Comedown / (I Used to Make Out With) Medusa / Diamonds Aren't Forever / Re: They Have No Reflections\" artist:\"Bring Me the Horizon\"",
+      "results": []
+    },
+    {
+      "track": "The Comedown",
+      "artist": "Bring Me the Horizon",
+      "query": "track:\"The Comedown\" artist:\"Bring Me the Horizon\"",
+      "results": [
+        {
+          "id": "5mGCisv5QwiQvwJidCvJHJ",
+          "title": "The Comedown",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "Suicide Season",
+          "albumType": "album",
+          "releaseDate": "2008-09-29",
+          "releaseDatePrecision": "day"
+        },
+        {
+          "id": "7K7qkLlSRNpUjrqx5bGc6Q",
+          "title": "The Comedown - RobotSonics Remix",
+          "artists": [
+            "Bring Me The Horizon",
+            "Robotsonics"
+          ],
+          "album": "Suicide Season Cut Up!",
+          "albumType": "album",
+          "releaseDate": "2008-09-29",
+          "releaseDatePrecision": "day"
+        },
+        {
+          "id": "5008ZOlj4fFBlMHWS3QYGN",
+          "title": "The Comedown",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "Suicide Season Cut Up!",
+          "albumType": "album",
+          "releaseDate": "2008-09-29",
+          "releaseDatePrecision": "day"
+        },
+        {
+          "id": "6eRx6QDtUme4WvFUweX1rJ",
+          "title": "The Comedown",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "2004 - 2013",
+          "albumType": "compilation",
+          "releaseDate": "2017-11-24",
+          "releaseDatePrecision": "day"
+        }
+      ]
+    },
+    {
+      "track": "(I Used to Make Out With) Medusa",
+      "artist": "Bring Me the Horizon",
+      "query": "track:\"(I Used to Make Out With) Medusa\" artist:\"Bring Me the Horizon\"",
+      "results": [
+        {
+          "id": "0EaCnpPMhiGMLkGcaQfgv0",
+          "title": "(I Used to Make Out With) Medusa - 2026 Repented",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "Count Your Blessings | Repented",
+          "albumType": "album",
+          "releaseDate": "2026-07-10",
+          "releaseDatePrecision": "day"
+        },
+        {
+          "id": "253CfHtE5aCMdYlE6jRaxi",
+          "title": "(I Used to Make Out With) Medusa",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "Count Your Blessings",
+          "albumType": "album",
+          "releaseDate": "2006-12-04",
+          "releaseDatePrecision": "day"
+        }
+      ]
+    },
+    {
+      "track": "Diamonds Aren't Forever",
+      "artist": "Bring Me the Horizon",
+      "query": "track:\"Diamonds Aren't Forever\" artist:\"Bring Me the Horizon\"",
+      "results": [
+        {
+          "id": "60mHJRv2QF3mK8lgtYSGiF",
+          "title": "Diamonds Aren't Forever",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "Suicide Season",
+          "albumType": "album",
+          "releaseDate": "2008-09-29",
+          "releaseDatePrecision": "day"
+        },
+        {
+          "id": "1PqG2lGfR5kRnh0sWYBYOG",
+          "title": "Diamonds Aren't Forever",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "2004 - 2013",
+          "albumType": "compilation",
+          "releaseDate": "2017-11-24",
+          "releaseDatePrecision": "day"
+        },
+        {
+          "id": "3rK9DkkN6Eu2QH8HfZYw6z",
+          "title": "Diamonds Aren't Forever",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "Suicide Season Cut Up!",
+          "albumType": "album",
+          "releaseDate": "2008-09-29",
+          "releaseDatePrecision": "day"
+        },
+        {
+          "id": "6QdQkkugLFSDXyhkFefxfB",
+          "title": "Diamonds Aren't Forever - I Haunt Wizards Remix",
+          "artists": [
+            "Bring Me The Horizon",
+            "I Haunt Wizards"
+          ],
+          "album": "Suicide Season Cut Up!",
+          "albumType": "album",
+          "releaseDate": "2008-09-29",
+          "releaseDatePrecision": "day"
+        }
+      ]
+    },
+    {
+      "track": "Re: They Have No Reflections",
+      "artist": "Bring Me the Horizon",
+      "query": "track:\"Re: They Have No Reflections\" artist:\"Bring Me the Horizon\"",
+      "results": [
+        {
+          "id": "6Rt2NyvyL2PDTdGdjhxTrb",
+          "title": "RE: They Have No Reflections",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "This Is What the Edge of Your Seat Was Made For",
+          "albumType": "single",
+          "releaseDate": "2004-09-25",
+          "releaseDatePrecision": "day"
+        },
+        {
+          "id": "49vGtsrsxCgzAF3YJHwVD9",
+          "title": "Re: They Have No Reflections",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "Kerrang! New Breed",
+          "albumType": "compilation",
+          "releaseDate": "2006-10-16",
           "releaseDatePrecision": "day"
         }
       ]
@@ -443,17 +611,6 @@
           "releaseDatePrecision": "day"
         },
         {
-          "id": "16pVm6CEelmu8uUlXEyq0s",
-          "title": "Can You Feel My Heart",
-          "artists": [
-            "Bring Me The Horizon"
-          ],
-          "album": "Can You Feel My Heart",
-          "albumType": "single",
-          "releaseDate": "2013-10-13",
-          "releaseDatePrecision": "day"
-        },
-        {
           "id": "28DcCxLamMqusGsWxXpwDf",
           "title": "Can You Feel My Heart - Live at the Royal Albert Hall",
           "artists": [
@@ -462,6 +619,28 @@
           "album": "Live at the Royal Albert Hall",
           "albumType": "album",
           "releaseDate": "2020-10-28",
+          "releaseDatePrecision": "day"
+        },
+        {
+          "id": "3WyzwGdVcofoJElGfcRaQu",
+          "title": "Can You Feel My Heart - L.I.V.E. In São Paulo (Live Immersive Virtual Experiment)",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "L.I.V.E. In São Paulo (Live Immersive Virtual Experiment)",
+          "albumType": "album",
+          "releaseDate": "2026-04-10",
+          "releaseDatePrecision": "day"
+        },
+        {
+          "id": "16pVm6CEelmu8uUlXEyq0s",
+          "title": "Can You Feel My Heart",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "Can You Feel My Heart",
+          "albumType": "single",
+          "releaseDate": "2013-10-13",
           "releaseDatePrecision": "day"
         },
         {
@@ -490,17 +669,6 @@
           "releaseDatePrecision": "day"
         },
         {
-          "id": "3WyzwGdVcofoJElGfcRaQu",
-          "title": "Can You Feel My Heart - L.I.V.E. In São Paulo (Live Immersive Virtual Experiment)",
-          "artists": [
-            "Bring Me The Horizon"
-          ],
-          "album": "L.I.V.E. In São Paulo (Live Immersive Virtual Experiment)",
-          "albumType": "album",
-          "releaseDate": "2026-04-10",
-          "releaseDatePrecision": "day"
-        },
-        {
           "id": "6McV55gkCmVY9zX9Mucg3R",
           "title": "Can You Feel My Heart - Jakwob Remix",
           "artists": [
@@ -510,19 +678,6 @@
           "album": "Can You Feel My Heart",
           "albumType": "single",
           "releaseDate": "2013-10-13",
-          "releaseDatePrecision": "day"
-        },
-        {
-          "id": "5ZEzf0pGEhj18hc2toKzc7",
-          "title": "Can You Feel My Heart",
-          "artists": [
-            "Bring Me The Horizon",
-            "London Music Works",
-            "Nick Squires"
-          ],
-          "album": "Imitation Games Vol.2",
-          "albumType": "album",
-          "releaseDate": "2023-12-15",
           "releaseDatePrecision": "day"
         }
       ]
@@ -686,6 +841,17 @@
           "releaseDatePrecision": "day"
         },
         {
+          "id": "7B7Y4MeauEhndbHaqUZdCG",
+          "title": "Doomed",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "That's The Spirit",
+          "albumType": "album",
+          "releaseDate": "2015-09-11",
+          "releaseDatePrecision": "day"
+        },
+        {
           "id": "2PuAlFHSZn28FkH8hzsfcV",
           "title": "Doomed - L.I.V.E. In São Paulo (Live Immersive Virtual Experiment)",
           "artists": [
@@ -705,17 +871,6 @@
           "album": "L.I.V.E. In São Paulo (Live Immersive Virtual Experiment)",
           "albumType": "album",
           "releaseDate": "2026-04-10",
-          "releaseDatePrecision": "day"
-        },
-        {
-          "id": "7B7Y4MeauEhndbHaqUZdCG",
-          "title": "Doomed",
-          "artists": [
-            "Bring Me The Horizon"
-          ],
-          "album": "That's The Spirit",
-          "albumType": "album",
-          "releaseDate": "2015-09-11",
           "releaseDatePrecision": "day"
         },
         {
@@ -782,6 +937,17 @@
           "releaseDatePrecision": "day"
         },
         {
+          "id": "1Hxe4J8HuTxDTOR0wwu0co",
+          "title": "Throne - Live at the Royal Albert Hall",
+          "artists": [
+            "Bring Me The Horizon"
+          ],
+          "album": "Live at the Royal Albert Hall",
+          "albumType": "album",
+          "releaseDate": "2020-10-28",
+          "releaseDatePrecision": "day"
+        },
+        {
           "id": "61Y6tZT9hnupcSktOnDVqN",
           "title": "Throne.GOD",
           "artists": [
@@ -792,17 +958,6 @@
           "album": "Lo-files",
           "albumType": "album",
           "releaseDate": "2025-07-11",
-          "releaseDatePrecision": "day"
-        },
-        {
-          "id": "1Hxe4J8HuTxDTOR0wwu0co",
-          "title": "Throne - Live at the Royal Albert Hall",
-          "artists": [
-            "Bring Me The Horizon"
-          ],
-          "album": "Live at the Royal Albert Hall",
-          "albumType": "album",
-          "releaseDate": "2020-10-28",
           "releaseDatePrecision": "day"
         }
       ]
