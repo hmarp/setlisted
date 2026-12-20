@@ -227,34 +227,34 @@ func TestPreview_PREV4_Statuses(t *testing.T) {
 	want := []string{
 		// Found, with the Tape label.
 		`{"position":1,"name":"Intro","note":null,"tape":true,"status":"found","live":false,"originalArtist":null,"track":` +
-			track("t-intro", "Intro", "Gojira", "Magma") + `,"parts":null}`,
+			track("t-intro", "Intro", "Gojira", "Magma") + `,"parts":null,"combined":null}`,
 		// Found, with a note.
 		`{"position":2,"name":"Stranded","note":"extended outro","tape":false,"status":"found","live":false,"originalArtist":null,"track":` +
-			track("t-stranded", "Stranded", "Gojira", "Magma") + `,"parts":null}`,
+			track("t-stranded", "Stranded", "Gojira", "Magma") + `,"parts":null,"combined":null}`,
 		// Live version.
 		`{"position":3,"name":"Silvera","note":null,"tape":false,"status":"live","live":true,"originalArtist":null,"track":` +
-			track("t-silvera-live", "Silvera - Live", "Gojira", "Live at Wacken") + `,"parts":null}`,
+			track("t-silvera-live", "Silvera - Live", "Gojira", "Live at Wacken") + `,"parts":null,"combined":null}`,
 		// A split medley (MEDLEY-4, MEDLEY-5): no track of its own, parts
 		// with their own outcomes.
 		`{"position":4,"name":"Medley: Backbone / Remembrance","note":null,"tape":false,"status":"medley","live":false,"originalArtist":null,"track":null,"parts":[` +
 			`{"name":"Backbone","status":"found","live":false,"originalArtist":null,"track":` + track("t-backbone", "Backbone", "Gojira", "From Mars to Sirius") + `},` +
-			`{"name":"Remembrance","status":"not_found","live":false,"originalArtist":null,"track":null}]}`,
+			`{"name":"Remembrance","status":"not_found","live":false,"originalArtist":null,"track":null}],"combined":null}`,
 		// Not found.
-		`{"position":5,"name":"Unknown Song","note":null,"tape":false,"status":"not_found","live":false,"originalArtist":null,"track":null,"parts":null}`,
+		`{"position":5,"name":"Unknown Song","note":null,"tape":false,"status":"not_found","live":false,"originalArtist":null,"track":null,"parts":null,"combined":null}`,
 		// A duplicate (ENT-7): its own row.
 		`{"position":6,"name":"Stranded","note":null,"tape":false,"status":"found","live":false,"originalArtist":null,"track":` +
-			track("t-stranded", "Stranded", "Gojira", "Magma") + `,"parts":null}`,
+			track("t-stranded", "Stranded", "Gojira", "Magma") + `,"parts":null,"combined":null}`,
 		// Cover fallback, with the Tape label.
 		`{"position":7,"name":"Another Brick","note":null,"tape":true,"status":"cover_fallback","live":false,"originalArtist":"Pink Floyd","track":` +
-			track("t-brick", "Another Brick", "Pink Floyd", "The Wall") + `,"parts":null}`,
+			track("t-brick", "Another Brick", "Pink Floyd", "The Wall") + `,"parts":null,"combined":null}`,
 		// Cover fallback that is live: both labels.
 		`{"position":8,"name":"Hellion","note":null,"tape":false,"status":"cover_fallback","live":true,"originalArtist":"Judas Priest","track":` +
-			track("t-hellion-live", "Hellion - Live", "Judas Priest", "Unleashed in the East (Live)") + `,"parts":null}`,
+			track("t-hellion-live", "Hellion - Live", "Judas Priest", "Unleashed in the East (Live)") + `,"parts":null,"combined":null}`,
 		// A cover found under the band: plain Found, originalArtist still set.
 		`{"position":9,"name":"Territory","note":null,"tape":false,"status":"found","live":false,"originalArtist":"Sepultura","track":` +
-			track("t-territory", "Territory", "Gojira", "Covers") + `,"parts":null}`,
+			track("t-territory", "Territory", "Gojira", "Covers") + `,"parts":null,"combined":null}`,
 		// Not found, with the Tape label.
-		`{"position":10,"name":"Outro","note":null,"tape":true,"status":"not_found","live":false,"originalArtist":null,"track":null,"parts":null}`,
+		`{"position":10,"name":"Outro","note":null,"tape":true,"status":"not_found","live":false,"originalArtist":null,"track":null,"parts":null,"combined":null}`,
 	}
 	if len(rows) != len(want) {
 		t.Fatalf("%d rows, want %d:\n%s", len(rows), len(want), strings.Join(rows, "\n"))
@@ -479,6 +479,18 @@ func TestBuildPreviewMisalignedRows(t *testing.T) {
 	if _, err := buildPreview(show, make([]pipeline.EntryResult, 10)); err != nil {
 		t.Errorf("matching rows: %v", err)
 	}
+	// A combined row stands for its entries (COMBINE-6), but never across
+	// sets: the main set has 6 shown entries.
+	merged := make([]pipeline.EntryResult, 9)
+	merged[0].Combined = []string{"Intro", "Stranded"}
+	if _, err := buildPreview(show, merged); err != nil {
+		t.Errorf("a combined row in a set: %v", err)
+	}
+	across := make([]pipeline.EntryResult, 9)
+	across[5].Combined = []string{"Stranded", "Another Brick"}
+	if _, err := buildPreview(show, across); err == nil {
+		t.Error("a combined row across sets: want an error")
+	}
 }
 
 func setlistfmShow(t *testing.T, body string) setlist.Show {
@@ -488,4 +500,66 @@ func setlistfmShow(t *testing.T, body string) setlist.Show {
 		t.Fatal(err)
 	}
 	return sl.Show()
+}
+
+// COMBINE-6 to COMBINE-9: a run matched to one combined track is one row
+// with a combined list; positions continue without a gap, sets stay apart,
+// and the row counts and plays once.
+func TestPreview_COMBINE6_CombinedRow(t *testing.T) {
+	const body = `{"id":"63de4613","eventDate":"14-03-2026","artist":{"name":"Steven Wilson"},"venue":{"name":"V","city":{"name":"C"}},
+	  "sets":{"set":[
+	    {"song":[{"name":"Home Invasion"},{"name":"Regret #9","info":"extended"},{"name":"Requiem"}]},
+	    {"encore":1,"song":[{"name":"Last"}]}]}}`
+	hi := spotifyTrack("t-hi", "Home Invasion / Regret #9", "Steven Wilson", "Hand Cannot Erase", "album")
+	searches := map[string][]string{
+		`track:"Home Invasion" artist:"Steven Wilson"`: {hi},
+		`track:"Regret #9" artist:"Steven Wilson"`:     {hi},
+		`track:"Requiem" artist:"Steven Wilson"`:       {spotifyTrack("t-req", "Requiem", "Steven Wilson", "R", "album")},
+	}
+	sp := newFakeSpotify(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{"tracks":{"items":[%s]}}`, strings.Join(searches[r.URL.Query().Get("q")], ","))
+	})
+	rec, _ := getPreview(t, newFakeSetlistFM(t, serveSetlist(body)), sp, discardLogger(), testSetlistID)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body %s", rec.Code, rec.Body)
+	}
+	var got struct {
+		Summary  previewSummary `json:"summary"`
+		TrackIDs []string       `json:"trackIds"`
+		Sets     []struct {
+			Heading string            `json:"heading"`
+			Entries []json.RawMessage `json:"entries"`
+		} `json:"sets"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Summary != (previewSummary{Found: 2, Matchable: 3}) {
+		t.Errorf("summary = %+v, want 2 of 3", got.Summary)
+	}
+	if want := []string{"t-hi", "t-req"}; !reflect.DeepEqual(got.TrackIDs, want) {
+		t.Errorf("trackIds = %q, want %q", got.TrackIDs, want)
+	}
+	if len(got.Sets) != 2 || len(got.Sets[0].Entries) != 2 || len(got.Sets[1].Entries) != 1 || got.Sets[1].Heading != "Encore 1" {
+		t.Fatalf("sets = %+v, want 2 rows in the main set and 1 in Encore 1", got.Sets)
+	}
+	var c bytes.Buffer
+	json.Compact(&c, got.Sets[0].Entries[0])
+	want := `{"position":1,"name":"Home Invasion / Regret #9","note":"extended","tape":false,"status":"found","live":false,"originalArtist":null,` +
+		`"track":{"id":"t-hi","title":"Home Invasion / Regret #9","artists":["Steven Wilson"],"album":"Hand Cannot Erase"},` +
+		`"parts":null,"combined":["Home Invasion","Regret #9"]}`
+	if c.String() != want {
+		t.Errorf("merged row:\n got %s\nwant %s", c.String(), want)
+	}
+	var positions []int
+	for _, set := range got.Sets {
+		for _, e := range set.Entries {
+			var row struct{ Position int }
+			json.Unmarshal(e, &row)
+			positions = append(positions, row.Position)
+		}
+	}
+	if !reflect.DeepEqual(positions, []int{1, 2, 3}) {
+		t.Errorf("positions = %v, want 1 2 3", positions)
+	}
 }
