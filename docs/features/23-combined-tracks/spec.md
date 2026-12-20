@@ -46,7 +46,9 @@ Terms: a **combined title** is a candidate's title that, after its version suffi
 ## Edge cases and errors
 
 - **One half found alone.** If either entry is found alone, no run includes it, and the other entry stays Not found. Example: "Home Invasion" has its own track, so only "Regret #9" could be combined. No combining with a found neighbour, because that would add the found song twice.
-- **Judas Priest (`3343e88d`).** #17 "The Hellion" and #18 "Electric Eye" are both found alone, even though "The Hellion / Electric Eye" also exists. So they're unchanged (COMBINE-1). #17 is also a tape.
+- **Judas Priest (`3343e88d`).** #17 "The Hellion" (a tape) and #18 "Electric Eye" are each found alone as studio tracks on "Screaming For Vengeance". Spotify also has a studio "The Hellion / Electric Eye" single (2013) and a live one (Houston 1986), but they stay two separate rows (COMBINE-1). #17 being a tape would also prevent it.
+- **Halves found only live.** If the entries are each found alone only as live versions, they stay split as two `live` rows, even if a studio combined track exists. Entries found alone, with any Found status, are never combined.
+- **Combined track only live.** If the entries are each Not found alone and the only matching combined track is live, the run is merged with that live track. The row shows "Live version" and "Combined track", as MATCH-6 allows a live version when there's no studio one.
 - **Wrong order.** A combined title whose parts are in a different order than the entries (e.g. setlist.fm lists "Regret #9" before "Home Invasion") doesn't match.
 - **Extra or missing songs.** A combined title with more parts than the run (e.g. "A / B / C" when only A and B were played) doesn't match: k must equal the number of parts. Neither does one with fewer parts.
 - **Longest run wins (COMBINE-5).** For A, B, C all Not found, with both "A / B / C" and "A / B" on Spotify, A–C is one row. With only "B / C", A stays its own Not found row and B–C is merged.
@@ -99,6 +101,8 @@ Example:
   - Band-pass before original-artist pass.
 - `internal/pipeline`:
   - COMBINE-1: a found neighbour, a tape, a medley, a set boundary, a skipped entry between, or a different cover artist means no merge.
+  - COMBINE-1: two entries found alone only as live versions stay split even if a studio combined track exists.
+  - COMBINE-4: a live-only combined track merges the run as `live`.
   - COMBINE-3: candidates from either entry's search are used, and no extra searches are made (count calls).
   - COMBINE-5: longest run, one run per entry.
   - COMBINE-6/7: merged name, joined notes, renumbering.
@@ -127,6 +131,8 @@ Example:
 - **Renumber the rows after a run** (the owner's choice): the merged row takes the first entry's number and the next row follows on, with no gap.
 - **A run counts once** in found/matchable, like a medley matched whole. This keeps "found" equal to the playlist's track count.
 - **Conditions (the owner's choice):** every entry is Not found alone, in the same set, with the same cover status, and none is a tape.
+- **Separate tracks beat a combined one (the owner's choice).** Entries found alone, even only as live versions, stay split. A studio combined track doesn't replace them.
+- **A live-only combined track is used (the owner's choice)** when the entries are Not found alone, consistent with MATCH-6.
 - **Notes are joined** with `" / "` (the owner's choice), so nothing is hidden.
 - **Decided by Claude while writing the spec:**
   - the "Combined track" label;
