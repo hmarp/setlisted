@@ -47,7 +47,7 @@ Check these on **every screen** you pass through (keep an eye on them throughout
 
 ## 5. Preview
 
-Pick a show with **covers, a tape (intro or outro), a medley and an encore**. A big metal headliner's recent show usually has most of them; you can check on setlist.fm first. Note the show: ______
+Pick a show with **covers, a tape (intro or outro), a medley whose name lists its songs ("A / B / C") and an encore**. A big metal headliner's recent show usually has most of them; you can check on setlist.fm first. Note the show: ______
 
 1. [ ] While it loads, the screen shows only "Matching songs…" with no per-song progress (PREV-1).
 2. [ ] The top shows the band, date, venue, city and tour name (if any), a "This show on setlist.fm" link that opens the right show, and "‹found› of ‹matchable› songs found" (PREV-2).
@@ -56,7 +56,9 @@ Pick a show with **covers, a tape (intro or outro), a medley and an encore**. A 
    - [ ] **Found**, with the Spotify track's title, artist(s) and album;
    - [ ] **Cover → ‹original artist›** with the track details, for a cover found under the original artist;
    - [ ] **Live version** with the track details, where only a live recording exists;
-   - [ ] **Not found**, and **Not found (medley)** for a medley;
+   - [ ] **Not found**;
+   - [ ] **Medley** for a medley whose name lists its songs, with each song listed under the row, in order, with its own label (Found, Live version, Cover → …, Not found) and track details when found. The list is readable on a phone;
+   - [ ] **Not found (medley)** for a medley that doesn't name its songs (e.g. "Old Songs Medley"), if the show has one;
    - [ ] **Tape** as well, on tape entries, whatever their status.
 5. [ ] Nothing can be edited, reordered or played (PREV-5).
 6. [ ] **Back to shows** returns to the same band's show list (PREV-6).
@@ -65,8 +67,8 @@ Pick a show with **covers, a tape (intro or outro), a medley and an encore**. A 
 ## 6. Create a playlist
 
 1. [ ] On the preview from section 5, tap **Create playlist** twice quickly. The button goes grey straight away and "Creating playlist…" shows (PL-6).
-2. [ ] You see "Playlist created: ‹name›, ‹n› tracks" (PL-7). `n` equals the "found" number in the preview's summary.
-3. [ ] In Spotify there is exactly **one** new playlist for that press (PL-6). It's private, with the name and description from the spec (PL-2 to PL-4), and its tracks are in setlist order.
+2. [ ] You see "Playlist created: ‹name›, ‹n› tracks" (PL-7). `n` equals the "found" number in the preview's summary, which counts each found medley song.
+3. [ ] In Spotify there is exactly **one** new playlist for that press (PL-6). It's private, with the name and description from the spec (PL-2 to PL-4), and its tracks are in setlist order, with the medley's found songs where the medley was.
 4. [ ] The confirmation doesn't list the songs that weren't found (PL-9).
 5. [ ] **Open in Spotify** (PL-8):
    - [ ] **phone** (Spotify app installed): it opens the playlist in the Spotify app;

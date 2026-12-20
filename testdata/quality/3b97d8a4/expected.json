@@ -69,8 +69,34 @@
     {
       "position": 10,
       "name": "The Comedown / (I Used to Make Out With) Medusa / Diamonds Aren't Forever / Re: They Have No Reflections",
-      "status": "not_found_medley",
-      "comment": "setlist.fm writes the old-songs medley as four titles joined by \" / \" (note \"Old Songs Medley\"), so ENT-3 classifies it as a medley: Not found (medley), not searched, not matchable."
+      "status": "medley",
+      "parts": [
+        {
+          "name": "The Comedown",
+          "status": "found",
+          "trackId": "5mGCisv5QwiQvwJidCvJHJ",
+          "comment": "\"The Comedown\" by Bring Me The Horizon on \"Suicide Season\" (2008 album). JUDGEMENT CALL: ties on album type and date with the same title on \"Suicide Season Cut Up!\"; Spotify's order picks the original album, which is right. The RobotSonics remix is excluded (MATCH-5) and the 2017 compilation loses (MATCH-7)."
+        },
+        {
+          "name": "(I Used to Make Out With) Medusa",
+          "status": "found",
+          "trackId": "253CfHtE5aCMdYlE6jRaxi",
+          "comment": "\"(I Used to Make Out With) Medusa\" by Bring Me The Horizon on \"Count Your Blessings\" (2006). The 2026 \"Repented\" re-recording loses on release date (MATCH-8)."
+        },
+        {
+          "name": "Diamonds Aren't Forever",
+          "status": "found",
+          "trackId": "60mHJRv2QF3mK8lgtYSGiF",
+          "comment": "\"Diamonds Aren't Forever\" by Bring Me The Horizon on \"Suicide Season\" (2008 album). JUDGEMENT CALL: same tie with \"Suicide Season Cut Up!\" as The Comedown, resolved to the original album; the remix is excluded and the compilation loses."
+        },
+        {
+          "name": "Re: They Have No Reflections",
+          "status": "found",
+          "trackId": "6Rt2NyvyL2PDTdGdjhxTrb",
+          "comment": "\"RE: They Have No Reflections\" by Bring Me The Horizon on the 2004 EP \"This Is What the Edge of Your Seat Was Made For\", its original release; the Kerrang! compilation loses (MATCH-7)."
+        }
+      ],
+      "comment": "setlist.fm writes the old-songs medley as four titles joined by \" / \" (note \"Old Songs Medley\"), so it's split (MEDLEY-1). The whole name has no Spotify results (MEDLEY-3), so each song is matched on its own (MEDLEY-4)."
     },
     {
       "position": 11,

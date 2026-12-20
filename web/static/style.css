@@ -133,6 +133,17 @@ button.choice {
   margin-bottom: 0.75rem;
 }
 
+/* A split medley's songs (MEDLEY-5), under its row. */
+.parts {
+  list-style: disc;
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.parts li {
+  margin-bottom: 0.5rem;
+}
+
 .label {
   display: inline-block;
   margin: 0.125rem 0.375rem 0.125rem 0;

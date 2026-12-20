@@ -29,8 +29,9 @@ const testSetlistID = "63de4613"
 // entries and an encore. Expected outcomes, by position:
 //
 //	main set:  1 Intro (tape, found), – Drum Solo (skipped), 2 Stranded
-//	           (note, found), 3 Silvera (live only), 4 a medley, 5 Unknown
-//	           Song (not found), 6 Stranded again (found)
+//	           (note, found), 3 Silvera (live only), 4 a split medley
+//	           (Backbone found, Remembrance not), 5 Unknown Song (not
+//	           found), 6 Stranded again (found)
 //	set 2:     only "Guitar Solo" (skipped): dropped
 //	Encore 2:  7 Another Brick (tape, cover fallback to Pink Floyd),
 //	           8 Hellion (cover fallback to Judas Priest, live),
@@ -72,6 +73,7 @@ var previewSearches = map[string][]string{
 	`track:"Intro" artist:"Gojira"`:    {spotifyTrack("t-intro", "Intro", "Gojira", "Magma", "album")},
 	`track:"Stranded" artist:"Gojira"`: {spotifyTrack("t-stranded", "Stranded", "Gojira", "Magma", "album")},
 	`track:"Silvera" artist:"Gojira"`:  {spotifyTrack("t-silvera-live", "Silvera - Live", "Gojira", "Live at Wacken", "album")},
+	`track:"Backbone" artist:"Gojira"`: {spotifyTrack("t-backbone", "Backbone", "Gojira", "From Mars to Sirius", "album")},
 	`track:"Another Brick" artist:"Pink Floyd"`: {
 		spotifyTrack("t-brick", "Another Brick", "Pink Floyd", "The Wall", "album")},
 	`track:"Hellion" artist:"Judas Priest"`: {
@@ -159,17 +161,18 @@ func TestPreview(t *testing.T) {
 		t.Errorf("show = %+v, want %+v", got.Show, wantShow)
 	}
 
-	// PREV-2, spec §1: found counts the three Found statuses; matchable is
-	// every shown entry except the medley.
-	if got.Summary != (previewSummary{Found: 7, Matchable: 9}) {
-		t.Errorf("summary = %+v, want 7 of 9", got.Summary)
+	// PREV-2, MEDLEY-6: found counts the three Found statuses; matchable is
+	// every shown entry except the split medley, plus its two parts.
+	if got.Summary != (previewSummary{Found: 8, Matchable: 11}) {
+		t.Errorf("summary = %+v, want 8 of 11", got.Summary)
 	}
 	if !got.CanCreate {
 		t.Error("canCreate = false, want true")
 	}
 
-	// In setlist order, duplicates kept, no not-found or medley entries.
-	wantIDs := []string{"t-intro", "t-stranded", "t-silvera-live", "t-stranded", "t-brick", "t-hellion-live", "t-territory"}
+	// In setlist order, a medley's found parts in place (MEDLEY-7),
+	// duplicates kept, no not-found entries.
+	wantIDs := []string{"t-intro", "t-stranded", "t-silvera-live", "t-backbone", "t-stranded", "t-brick", "t-hellion-live", "t-territory"}
 	if !reflect.DeepEqual(got.TrackIDs, wantIDs) {
 		t.Errorf("trackIds = %q, want %q", got.TrackIDs, wantIDs)
 	}
@@ -224,31 +227,34 @@ func TestPreview_PREV4_Statuses(t *testing.T) {
 	want := []string{
 		// Found, with the Tape label.
 		`{"position":1,"name":"Intro","note":null,"tape":true,"status":"found","live":false,"originalArtist":null,"track":` +
-			track("t-intro", "Intro", "Gojira", "Magma") + `}`,
+			track("t-intro", "Intro", "Gojira", "Magma") + `,"parts":null}`,
 		// Found, with a note.
 		`{"position":2,"name":"Stranded","note":"extended outro","tape":false,"status":"found","live":false,"originalArtist":null,"track":` +
-			track("t-stranded", "Stranded", "Gojira", "Magma") + `}`,
+			track("t-stranded", "Stranded", "Gojira", "Magma") + `,"parts":null}`,
 		// Live version.
 		`{"position":3,"name":"Silvera","note":null,"tape":false,"status":"live","live":true,"originalArtist":null,"track":` +
-			track("t-silvera-live", "Silvera - Live", "Gojira", "Live at Wacken") + `}`,
-		// Not found (medley), never searched.
-		`{"position":4,"name":"Medley: Backbone / Remembrance","note":null,"tape":false,"status":"not_found_medley","live":false,"originalArtist":null,"track":null}`,
+			track("t-silvera-live", "Silvera - Live", "Gojira", "Live at Wacken") + `,"parts":null}`,
+		// A split medley (MEDLEY-4, MEDLEY-5): no track of its own, parts
+		// with their own outcomes.
+		`{"position":4,"name":"Medley: Backbone / Remembrance","note":null,"tape":false,"status":"medley","live":false,"originalArtist":null,"track":null,"parts":[` +
+			`{"name":"Backbone","status":"found","live":false,"originalArtist":null,"track":` + track("t-backbone", "Backbone", "Gojira", "From Mars to Sirius") + `},` +
+			`{"name":"Remembrance","status":"not_found","live":false,"originalArtist":null,"track":null}]}`,
 		// Not found.
-		`{"position":5,"name":"Unknown Song","note":null,"tape":false,"status":"not_found","live":false,"originalArtist":null,"track":null}`,
+		`{"position":5,"name":"Unknown Song","note":null,"tape":false,"status":"not_found","live":false,"originalArtist":null,"track":null,"parts":null}`,
 		// A duplicate (ENT-7): its own row.
 		`{"position":6,"name":"Stranded","note":null,"tape":false,"status":"found","live":false,"originalArtist":null,"track":` +
-			track("t-stranded", "Stranded", "Gojira", "Magma") + `}`,
+			track("t-stranded", "Stranded", "Gojira", "Magma") + `,"parts":null}`,
 		// Cover fallback, with the Tape label.
 		`{"position":7,"name":"Another Brick","note":null,"tape":true,"status":"cover_fallback","live":false,"originalArtist":"Pink Floyd","track":` +
-			track("t-brick", "Another Brick", "Pink Floyd", "The Wall") + `}`,
+			track("t-brick", "Another Brick", "Pink Floyd", "The Wall") + `,"parts":null}`,
 		// Cover fallback that is live: both labels.
 		`{"position":8,"name":"Hellion","note":null,"tape":false,"status":"cover_fallback","live":true,"originalArtist":"Judas Priest","track":` +
-			track("t-hellion-live", "Hellion - Live", "Judas Priest", "Unleashed in the East (Live)") + `}`,
+			track("t-hellion-live", "Hellion - Live", "Judas Priest", "Unleashed in the East (Live)") + `,"parts":null}`,
 		// A cover found under the band: plain Found, originalArtist still set.
 		`{"position":9,"name":"Territory","note":null,"tape":false,"status":"found","live":false,"originalArtist":"Sepultura","track":` +
-			track("t-territory", "Territory", "Gojira", "Covers") + `}`,
+			track("t-territory", "Territory", "Gojira", "Covers") + `,"parts":null}`,
 		// Not found, with the Tape label.
-		`{"position":10,"name":"Outro","note":null,"tape":true,"status":"not_found","live":false,"originalArtist":null,"track":null}`,
+		`{"position":10,"name":"Outro","note":null,"tape":true,"status":"not_found","live":false,"originalArtist":null,"track":null,"parts":null}`,
 	}
 	if len(rows) != len(want) {
 		t.Fatalf("%d rows, want %d:\n%s", len(rows), len(want), strings.Join(rows, "\n"))
@@ -262,7 +268,7 @@ func TestPreview_PREV4_Statuses(t *testing.T) {
 
 func TestPreview_PREV7_NothingFound(t *testing.T) {
 	const body = `{"id":"63de4613","eventDate":"14-03-2026","artist":{"name":"Gojira"},"venue":{"name":"V","city":{"name":"C"}},
-	  "sets":{"set":[{"song":[{"name":"Unknown Song"},{"name":"A / B"},{"name":"Bass Solo"}]}]}}`
+	  "sets":{"set":[{"song":[{"name":"Unknown Song"},{"name":"A / B"},{"name":"Old Songs Medley"},{"name":"Bass Solo"}]}]}}`
 	sfm := newFakeSetlistFM(t, serveSetlist(body))
 	rec, body2 := getPreview(t, sfm, newFakeSpotify(t, nil), discardLogger(), testSetlistID)
 	if rec.Code != http.StatusOK {
@@ -271,8 +277,17 @@ func TestPreview_PREV7_NothingFound(t *testing.T) {
 	if body2["canCreate"] != false {
 		t.Errorf("canCreate = %v, want false", body2["canCreate"])
 	}
-	if s := body2["summary"].(map[string]any); s["found"] != 0.0 || s["matchable"] != 1.0 {
-		t.Errorf("summary = %v, want 0 of 1", s)
+	// MEDLEY-6, MEDLEY-8: the split medley's two parts count; the medley
+	// that doesn't name its songs doesn't.
+	if s := body2["summary"].(map[string]any); s["found"] != 0.0 || s["matchable"] != 3.0 {
+		t.Errorf("summary = %v, want 0 of 3", s)
+	}
+	entries := body2["sets"].([]any)[0].(map[string]any)["entries"].([]any)
+	if st := entries[1].(map[string]any)["status"]; st != "medley" {
+		t.Errorf("A / B status = %v, want medley", st)
+	}
+	if st := entries[2].(map[string]any)["status"]; st != "not_found_medley" {
+		t.Errorf("Old Songs Medley status = %v, want not_found_medley", st)
 	}
 	if ids, ok := body2["trackIds"].([]any); !ok || len(ids) != 0 {
 		t.Errorf("trackIds = %v, want []", body2["trackIds"])

@@ -23,6 +23,7 @@ func sampleFixture() Fixture {
 			{Name: "Helpless", Cover: &setlistfm.Artist{Name: "Diamond Head"}},
 			{Name: "Medley: A / B"},
 			{Name: "Nothing"},
+			{Name: "Old Songs Medley"},
 		}}}},
 	}
 	m, d := "Metallica", "Diamond Head"
@@ -37,14 +38,21 @@ func sampleFixture() Fixture {
 			{Track: "Battery", Artist: m, Results: []Track{tr("b1", "Battery", m, "Master of Puppets")}},
 			{Track: "Helpless", Artist: m},
 			{Track: "Helpless", Artist: d, Results: []Track{tr("h1", "Helpless", d, "Lightning")}},
+			{Track: "A / B", Artist: m},
+			{Track: "A", Artist: m, Results: []Track{tr("a1", "A", m, "Album A")}},
+			{Track: "B", Artist: m},
 			{Track: "Nothing", Artist: m},
 		}},
 		Expected: &Expected{SetlistID: "abc123", Entries: []Entry{
 			{Position: 1, Name: "Intro", Status: pipeline.StatusCoverFallback, Tape: true, TrackID: "e1"},
 			{Position: 2, Name: "Battery", Status: pipeline.StatusFound, TrackID: "b1"},
 			{Position: 3, Name: "Helpless", Status: pipeline.StatusCoverFallback, TrackID: "h1"},
-			{Position: 4, Name: "Medley: A / B", Status: pipeline.StatusNotFoundMedley},
+			{Position: 4, Name: "Medley: A / B", Status: pipeline.StatusMedley, Parts: []Part{
+				{Name: "A", Status: pipeline.StatusFound, TrackID: "a1"},
+				{Name: "B", Status: pipeline.StatusNotFound},
+			}},
 			{Position: 5, Name: "Nothing", Status: pipeline.StatusNotFound},
+			{Position: 6, Name: "Old Songs Medley", Status: pipeline.StatusNotFoundMedley},
 		}},
 	}
 }
@@ -57,8 +65,9 @@ func TestEvaluate_AllAsExpected(t *testing.T) {
 	if len(r.Mismatches) > 0 || len(r.WrongArtist) > 0 {
 		t.Fatalf("mismatches %v, wrong artist %v", r.Mismatches, r.WrongArtist)
 	}
-	if r.Found != 3 || r.Matchable != 4 {
-		t.Errorf("found/matchable = %d/%d, want 3/4", r.Found, r.Matchable)
+	// MEDLEY-6: the split medley's parts count, the other medley doesn't.
+	if r.Found != 4 || r.Matchable != 6 {
+		t.Errorf("found/matchable = %d/%d, want 4/6", r.Found, r.Matchable)
 	}
 }
 
@@ -72,14 +81,25 @@ func TestEvaluate_Mismatches(t *testing.T) {
 			f.Expected.Entries[4].Live = true
 			f.Expected.Entries[4].TrackID = "x"
 		}, "status live, got not_found"},
-		"track":         {func(f *Fixture) { f.Expected.Entries[1].TrackID = "other" }, `track "other", got b1`},
-		"tape label":    {func(f *Fixture) { f.Expected.Entries[0].Tape = false }, "tape false, got true"},
-		"live label":    {func(f *Fixture) { f.Expected.Entries[2].Live = true }, "live true, got false"},
-		"count":         {func(f *Fixture) { f.Expected.Entries = f.Expected.Entries[:4] }, "has 4 entries, the pipeline gave 5"},
-		"name":          {func(f *Fixture) { f.Expected.Entries[1].Name = "Batery" }, `expected #2 "Batery"`},
-		"id":            {func(f *Fixture) { f.Expected.SetlistID = "zzz" }, `setlistId "zzz"`},
-		"track missing": {func(f *Fixture) { f.Expected.Entries[1].TrackID = "" }, "trackId is needed"},
-		"no expected":   {func(f *Fixture) { f.Expected = nil }, "no expected.json"},
+		"track":      {func(f *Fixture) { f.Expected.Entries[1].TrackID = "other" }, `track "other", got b1`},
+		"tape label": {func(f *Fixture) { f.Expected.Entries[0].Tape = false }, "tape false, got true"},
+		"live label": {func(f *Fixture) { f.Expected.Entries[2].Live = true }, "live true, got false"},
+		"count":      {func(f *Fixture) { f.Expected.Entries = f.Expected.Entries[:4] }, "has 4 entries, the pipeline gave 6"},
+		"part status": {func(f *Fixture) {
+			f.Expected.Entries[3].Parts[1].Status = pipeline.StatusFound
+			f.Expected.Entries[3].Parts[1].TrackID = "x"
+		}, `part 2 "B": [status found, got not_found track "x", got none]`},
+		"part track":         {func(f *Fixture) { f.Expected.Entries[3].Parts[0].TrackID = "other" }, `part 1 "A": [track "other", got a1`},
+		"part live":          {func(f *Fixture) { f.Expected.Entries[3].Parts[0].Live = true }, `part 1 "A": [live true, got false]`},
+		"part name":          {func(f *Fixture) { f.Expected.Entries[3].Parts[0].Name = "AA" }, `part 1: expected "AA", got "A"`},
+		"part count":         {func(f *Fixture) { f.Expected.Entries[3].Parts = f.Expected.Entries[3].Parts[:1] }, "1 parts, the pipeline gave 2"},
+		"parts not medley":   {func(f *Fixture) { f.Expected.Entries[1].Parts = []Part{{Name: "x", Status: pipeline.StatusNotFound}} }, "parts are needed exactly for status medley"},
+		"medley no parts":    {func(f *Fixture) { f.Expected.Entries[3].Parts = nil }, "parts are needed exactly for status medley"},
+		"part track missing": {func(f *Fixture) { f.Expected.Entries[3].Parts[0].TrackID = "" }, `part "A": a trackId is needed`},
+		"name":               {func(f *Fixture) { f.Expected.Entries[1].Name = "Batery" }, `expected #2 "Batery"`},
+		"id":                 {func(f *Fixture) { f.Expected.SetlistID = "zzz" }, `setlistId "zzz"`},
+		"track missing":      {func(f *Fixture) { f.Expected.Entries[1].TrackID = "" }, "trackId is needed"},
+		"no expected":        {func(f *Fixture) { f.Expected = nil }, "no expected.json"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

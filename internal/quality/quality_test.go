@@ -11,6 +11,7 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/hmarp/setlisted/internal/pipeline"
 	"github.com/hmarp/setlisted/internal/quality"
 )
 
@@ -111,7 +112,15 @@ func writeDraft(dir string, r quality.Report) error {
 		e := quality.Entry{Position: res.Position, Name: res.Name, Status: res.Status, Live: res.Live, Tape: res.IsTape}
 		if res.Track != nil {
 			e.TrackID = res.Track.ID
-			e.Comment = fmt.Sprintf("%q by %s on %q", res.Track.Title, strings.Join(res.Track.Artists, ", "), res.Track.Album)
+			e.Comment = describe(res.Track)
+		}
+		for _, p := range res.Parts {
+			ep := quality.Part{Name: p.Name, Status: p.Status, Live: p.Live}
+			if p.Track != nil {
+				ep.TrackID = p.Track.ID
+				ep.Comment = describe(p.Track)
+			}
+			e.Parts = append(e.Parts, ep)
 		}
 		exp.Entries = append(exp.Entries, e)
 	}
@@ -119,4 +128,9 @@ func writeDraft(dir string, r quality.Report) error {
 		return err
 	}
 	return quality.WriteJSON(filepath.Join(dir, r.SetlistID, quality.ExpectedFile), exp)
+}
+
+// describe is a draft comment for a found track.
+func describe(t *pipeline.Track) string {
+	return fmt.Sprintf("%q by %s on %q", t.Title, strings.Join(t.Artists, ", "), t.Album)
 }

@@ -45,7 +45,7 @@ func TestSetlistShow(t *testing.T) {
 				{Position: 0, Name: "Drum Solo", Kind: setlist.KindSkipped},
 			}},
 			{Heading: "Encore 1", Entries: []setlist.Entry{
-				{Position: 4, Name: "A / B", Kind: setlist.KindMedley},
+				{Position: 4, Name: "A / B", Kind: setlist.KindSplitMedley, MatchName: "A / B", Parts: []string{"A", "B"}, ExpectedArtists: []string{"Gojira"}},
 				{Position: 5, Name: "Outro", IsTape: true, OriginalArtist: "Ennio Morricone", Kind: setlist.KindSong, ExpectedArtists: []string{"Gojira", "Ennio Morricone"}},
 			}},
 			{Heading: "Acoustic", Entries: []setlist.Entry{
@@ -55,9 +55,6 @@ func TestSetlistShow(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Show() =\n%+v\nwant\n%+v", got, want)
-	}
-	if n := got.Matchable(); n != 5 {
-		t.Errorf("Matchable() = %d, want 5", n)
 	}
 }
 

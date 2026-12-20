@@ -137,22 +137,28 @@ The preview of one show (PREV-2 to PREV-4, PREV-7): the setlist fetched from set
 {
   "show": { "id": "63de4613", "band": "Gojira", "date": "14 Mar 2026", "venue": "Haus Auensee", "city": "Leipzig",
             "tour": "Mea Culpa Tour", "setlistUrl": "https://www.setlist.fm/setlist/gojira/2026/haus-auensee-leipzig-germany-63de4613.html" },
-  "summary": { "found": 7, "matchable": 9 },
+  "summary": { "found": 4, "matchable": 5 },
   "canCreate": true,
   "sets": [
     { "heading": "", "entries": [
       { "position": 1, "name": "Intro", "note": null, "tape": true, "status": "found", "live": false, "originalArtist": null,
-        "track": { "id": "4uLU6hMCjMI75M1A2tKUQC", "title": "Intro", "artists": ["Gojira"], "album": "Magma" } },
+        "track": { "id": "4uLU6hMCjMI75M1A2tKUQC", "title": "Intro", "artists": ["Gojira"], "album": "Magma" }, "parts": null },
       { "position": 2, "name": "Silvera", "note": "extended outro", "tape": false, "status": "live", "live": true, "originalArtist": null,
-        "track": { "id": "…", "title": "Silvera - Live", "artists": ["Gojira"], "album": "Live at Wacken" } },
-      { "position": 3, "name": "Medley: Backbone / Remembrance", "note": null, "tape": false, "status": "not_found_medley", "live": false, "originalArtist": null, "track": null }
+        "track": { "id": "…", "title": "Silvera - Live", "artists": ["Gojira"], "album": "Live at Wacken" }, "parts": null },
+      { "position": 3, "name": "Medley: Backbone / Remembrance", "note": null, "tape": false, "status": "medley", "live": false, "originalArtist": null, "track": null,
+        "parts": [
+          { "name": "Backbone", "status": "found", "live": false, "originalArtist": null,
+            "track": { "id": "…", "title": "Backbone", "artists": ["Gojira"], "album": "From Mars to Sirius" } },
+          { "name": "Remembrance", "status": "not_found", "live": false, "originalArtist": null, "track": null }
+        ] },
+      { "position": 4, "name": "Old Songs Medley", "note": null, "tape": false, "status": "not_found_medley", "live": false, "originalArtist": null, "track": null, "parts": null }
     ]},
     { "heading": "Encore 1", "entries": [
-      { "position": 4, "name": "Hellion", "note": null, "tape": false, "status": "cover_fallback", "live": true, "originalArtist": "Judas Priest",
-        "track": { "id": "…", "title": "Hellion - Live", "artists": ["Judas Priest"], "album": "Unleashed in the East (Live)" } }
+      { "position": 5, "name": "Hellion", "note": null, "tape": false, "status": "cover_fallback", "live": true, "originalArtist": "Judas Priest",
+        "track": { "id": "…", "title": "Hellion - Live", "artists": ["Judas Priest"], "album": "Unleashed in the East (Live)" }, "parts": null }
     ]}
   ],
-  "trackIds": ["4uLU6hMCjMI75M1A2tKUQC", "…", "…"]
+  "trackIds": ["4uLU6hMCjMI75M1A2tKUQC", "…", "…", "…"]
 }
 ```
 
@@ -163,8 +169,8 @@ The preview of one show (PREV-2 to PREV-4, PREV-7): the setlist fetched from set
 | `show.date` | `DD Mon YYYY`, as in the show list (or setlist.fm's text if it doesn't parse). |
 | `show.tour` | The tour name, or `null` when there's none. |
 | `show.setlistUrl` | The show's page on setlist.fm, for PREV-2's link. |
-| `summary.found` | Entries with any of the three Found statuses (`found`, `cover_fallback`, `live`). |
-| `summary.matchable` | Entries that aren't skipped and aren't medleys (spec §1). Show "‹found› of ‹matchable› songs found" (PREV-2). |
+| `summary.found` | Entries with any of the three Found statuses (`found`, `cover_fallback`, `live`), plus the found parts of `medley` entries. It always equals the length of `trackIds`. |
+| `summary.matchable` | Songs: every shown entry counts 1, except a `medley` entry, which counts 1 per part, and a `not_found_medley` entry, which counts 0. Show "‹found› of ‹matchable› songs found" (PREV-2). |
 | `canCreate` | `false` exactly when `summary.found` is `0`. Then disable "Create playlist" and show "None of these songs were found on Spotify." (PREV-7). |
 | `sets` | In setlist order. The first is the main set, with `heading` `""` (no heading shown). Every later set has a non-empty `heading` to show above it: setlist.fm's set name, else `Encore N`, else `Set N` (PREV-3). A set whose entries are all skipped is left out, so no heading appears with nothing under it. `[]` if the show has nothing to show. |
 | `entries[].position` | The row number, 1…n across the whole show (it doesn't restart per set). Skipped entries (solos, jams, nameless entries) aren't in the response at all and take no number. |
@@ -175,9 +181,12 @@ The preview of one show (PREV-2 to PREV-4, PREV-7): the setlist fetched from set
 | `entries[].live` | `true` when the chosen track is a live version: always with `status: "live"`, and possibly with `cover_fallback`. |
 | `entries[].originalArtist` | The covered artist for **every cover** (setlist.fm's `cover`), else `null`. Only show "Cover → …" when `status` is `cover_fallback`: a cover found under the band itself is a plain Found. |
 | `entries[].track` | The matched Spotify track (`id`, `title`, `artists` in Spotify's order, `album`), present exactly when the status is a Found one, else `null`. |
-| `trackIds` | The ordered `track.id`s of every found entry, in setlist order, **duplicates kept** (ENT-7), not-found and medley entries left out. Send it unchanged with `show.id` to `POST /api/playlists`. `[]` when nothing was found. |
+| `entries[].parts` | For `status: "medley"` only, the medley's songs in order, each `{ "name", "status", "live", "originalArtist", "track" }`. A part's `status` is `found`, `live`, `cover_fallback` or `not_found`, and its other fields mean the same as on an entry. Parts inherit the entry's `originalArtist`. Every part is listed, even when none is found. `null` on every other entry. |
+| `trackIds` | The ordered `track.id`s of every found entry, in setlist order, with a `medley` entry's found parts in its place, **duplicates kept** (ENT-7). Not-found entries and parts are left out. Send it unchanged with `show.id` to `POST /api/playlists`. `[]` when nothing was found. |
 
 **Status values and labels (PREV-4):**
+
+How medleys are handled: an entry whose name contains `" / "` is split into songs, with a leading "…Medley:" prefix dropped and solos and jams left out. If the whole name (without the prefix) matches one Spotify track, the entry is an ordinary `found` / `live` / `cover_fallback` row. Otherwise it's a `medley` row whose `parts` are matched one by one. A medley whose name doesn't list its songs (e.g. "Old Songs Medley") is `not_found_medley` and isn't searched.
 
 | `status` | `live` | Row shows |
 |---|---|---|
@@ -187,6 +196,7 @@ The preview of one show (PREV-2 to PREV-4, PREV-7): the setlist fetched from set
 | `cover_fallback` | `true` | "Cover → ‹originalArtist›" **and** "Live version", plus the track details |
 | `not_found` | `false` | Not found |
 | `not_found_medley` | `false` | Not found (medley) |
+| `medley` | `false` | "Medley", with each of `parts` listed under the row: its name, its own label(s) as above, and its track details when found |
 
 Add "Tape" to any of them when `tape` is `true`. The preview is read-only (PREV-5): nothing in the response is meant to be edited or reordered.
 

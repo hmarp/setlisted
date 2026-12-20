@@ -15,7 +15,7 @@ type Report struct {
 	Band      string
 	Date      string
 	Found     int // shown entries with a found status
-	Matchable int // spec §1: not skipped and not a medley
+	Matchable int // songs, counted as pipeline.Tally does (MEDLEY-6)
 	// WrongArtist lists found tracks none of whose credited artists is the
 	// expected artist (MATCH-3), checked here independently of the matcher.
 	WrongArtist []string
@@ -38,7 +38,7 @@ func (r Report) Ratio() float64 {
 // missing recording); quality problems are in the report.
 func Evaluate(ctx context.Context, f Fixture) (Report, error) {
 	show := f.Setlist.Show()
-	r := Report{SetlistID: show.ID, Band: show.Band, Date: show.Date, Matchable: show.Matchable()}
+	r := Report{SetlistID: show.ID, Band: show.Band, Date: show.Date}
 
 	s, err := NewSearcher(f.Searches)
 	if err != nil {
@@ -54,23 +54,20 @@ func Evaluate(ctx context.Context, f Fixture) (Report, error) {
 	r.Results = results
 
 	for _, res := range results {
-		if !res.Status.Found() {
-			continue
-		}
-		r.Found++
-		if res.Track == nil {
-			r.WrongArtist = append(r.WrongArtist, fmt.Sprintf("#%d %q: found with no track", res.Position, res.Name))
-			continue
-		}
 		want := show.Band
 		if res.Status == pipeline.StatusCoverFallback {
 			want = res.OriginalArtist
 		}
-		if !credits(res.Track.Artists, want) {
-			r.WrongArtist = append(r.WrongArtist, fmt.Sprintf("#%d %q: track %s %q is by %v, expected %q",
-				res.Position, res.Name, res.Track.ID, res.Track.Title, res.Track.Artists, want))
+		r.WrongArtist = append(r.WrongArtist, wrongArtist(fmt.Sprintf("#%d %q", res.Position, res.Name), res.Status, res.Track, want)...)
+		for i, p := range res.Parts {
+			want := show.Band
+			if p.Status == pipeline.StatusCoverFallback {
+				want = res.OriginalArtist // inherited (MEDLEY-4)
+			}
+			r.WrongArtist = append(r.WrongArtist, wrongArtist(fmt.Sprintf("#%d %q part %d %q", res.Position, res.Name, i+1, p.Name), p.Status, p.Track, want)...)
 		}
 	}
+	r.Found, r.Matchable = pipeline.Tally(results)
 
 	if f.Expected == nil {
 		r.Mismatches = append(r.Mismatches, "no "+ExpectedFile)
@@ -78,6 +75,21 @@ func Evaluate(ctx context.Context, f Fixture) (Report, error) {
 	}
 	r.Mismatches = append(r.Mismatches, compare(*f.Expected, show.ID, results)...)
 	return r, nil
+}
+
+// wrongArtist checks one found track (an entry's or a medley part's)
+// against the artist it should credit (MATCH-3), and describes the problem,
+// if any. what names the entry or part.
+func wrongArtist(what string, st pipeline.Status, t *pipeline.Track, want string) []string {
+	switch {
+	case !st.Found():
+		return nil
+	case t == nil:
+		return []string{what + ": found with no track"}
+	case !credits(t.Artists, want):
+		return []string{fmt.Sprintf("%s: track %s %q is by %v, expected %q", what, t.ID, t.Title, t.Artists, want)}
+	}
+	return nil
 }
 
 // credits reports whether one of artists has the same normalised name as
@@ -104,6 +116,17 @@ func compare(exp Expected, setlistID string, results []pipeline.EntryResult) []s
 		if e.Status == pipeline.StatusLive && !e.Live {
 			add("%s #%d %q: status live needs live: true", ExpectedFile, e.Position, e.Name)
 		}
+		if (e.Status == pipeline.StatusMedley) != (len(e.Parts) > 0) {
+			add("%s #%d %q: parts are needed exactly for status medley", ExpectedFile, e.Position, e.Name)
+		}
+		for _, p := range e.Parts {
+			if p.Status.Found() != (p.TrackID != "") {
+				add("%s #%d %q part %q: a trackId is needed exactly for the found statuses", ExpectedFile, e.Position, e.Name, p.Name)
+			}
+			if p.Status == pipeline.StatusLive && !p.Live {
+				add("%s #%d %q part %q: status live needs live: true", ExpectedFile, e.Position, e.Name, p.Name)
+			}
+		}
 	}
 	if len(exp.Entries) != len(results) {
 		add("%s has %d entries, the pipeline gave %d", ExpectedFile, len(exp.Entries), len(results))
@@ -114,30 +137,49 @@ func compare(exp Expected, setlistID string, results []pipeline.EntryResult) []s
 			add("entry %d: expected #%d %q, got #%d %q", i+1, e.Position, e.Name, r.Position, r.Name)
 			continue
 		}
-		id := ""
-		if r.Track != nil {
-			id = r.Track.ID
-		}
-		var diffs []string
-		if e.Status != r.Status {
-			diffs = append(diffs, fmt.Sprintf("status %s, got %s", e.Status, r.Status))
-		}
-		if e.Live != r.Live {
-			diffs = append(diffs, fmt.Sprintf("live %t, got %t", e.Live, r.Live))
-		}
+		diffs := outcomeDiffs(e.Status, e.Live, e.TrackID, r.Status, r.Live, r.Track)
 		if e.Tape != r.IsTape {
 			diffs = append(diffs, fmt.Sprintf("tape %t, got %t", e.Tape, r.IsTape))
-		}
-		if e.TrackID != id {
-			got := "none"
-			if r.Track != nil {
-				got = fmt.Sprintf("%s (%q on %q)", id, r.Track.Title, r.Track.Album)
-			}
-			diffs = append(diffs, fmt.Sprintf("track %q, got %s", e.TrackID, got))
 		}
 		if len(diffs) > 0 {
 			add("#%d %q: %v", e.Position, e.Name, diffs)
 		}
+		if e.Status != pipeline.StatusMedley || r.Status != pipeline.StatusMedley {
+			continue
+		}
+		if len(e.Parts) != len(r.Parts) {
+			add("#%d %q: expected %d parts, the pipeline gave %d", e.Position, e.Name, len(e.Parts), len(r.Parts))
+		}
+		for j := range min(len(e.Parts), len(r.Parts)) {
+			ep, rp := e.Parts[j], r.Parts[j]
+			if ep.Name != rp.Name {
+				add("#%d %q part %d: expected %q, got %q", e.Position, e.Name, j+1, ep.Name, rp.Name)
+				continue
+			}
+			if d := outcomeDiffs(ep.Status, ep.Live, ep.TrackID, rp.Status, rp.Live, rp.Track); len(d) > 0 {
+				add("#%d %q part %d %q: %v", e.Position, e.Name, j+1, ep.Name, d)
+			}
+		}
 	}
 	return out
+}
+
+// outcomeDiffs describes how an actual status, live label and track differ
+// from the expected ones.
+func outcomeDiffs(status pipeline.Status, live bool, trackID string, gotStatus pipeline.Status, gotLive bool, got *pipeline.Track) []string {
+	var diffs []string
+	if status != gotStatus {
+		diffs = append(diffs, fmt.Sprintf("status %s, got %s", status, gotStatus))
+	}
+	if live != gotLive {
+		diffs = append(diffs, fmt.Sprintf("live %t, got %t", live, gotLive))
+	}
+	id, desc := "", "none"
+	if got != nil {
+		id, desc = got.ID, fmt.Sprintf("%s (%q on %q)", got.ID, got.Title, got.Album)
+	}
+	if trackID != id {
+		diffs = append(diffs, fmt.Sprintf("track %q, got %s", trackID, desc))
+	}
+	return diffs
 }
