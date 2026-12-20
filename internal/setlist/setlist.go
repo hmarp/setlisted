@@ -7,6 +7,7 @@
 package setlist
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -21,9 +22,13 @@ const (
 	// KindSkipped entries (ENT-1) are left out of the preview and the
 	// playlist (ENT-2).
 	KindSkipped Kind = "skipped"
-	// KindMedley entries (ENT-3) are shown as "Not found (medley)" and never
-	// matched (ENT-4).
+	// KindMedley entries (ENT-3) are medleys that don't name their songs
+	// (no " / "). They're shown as "Not found (medley)" and never matched
+	// (ENT-4, MEDLEY-8).
 	KindMedley Kind = "medley"
+	// KindSplitMedley entries list their songs joined by " / " (MEDLEY-1).
+	// They're matched whole first, then song by song (MEDLEY-3, MEDLEY-4).
+	KindSplitMedley Kind = "split_medley"
 	// KindSong entries are matched (ENT-5): songs, tapes and covers.
 	KindSong Kind = "song"
 )
@@ -79,8 +84,16 @@ type Entry struct {
 	Kind           Kind
 	// ExpectedArtists are the artists to match against, in order: [band]
 	// for a song or an unattributed tape (MATCH-1), [band, original artist]
-	// for a cover (MATCH-2). Empty for skipped entries and medleys.
+	// for a cover (MATCH-2). A split medley's whole name and parts use them
+	// too (MEDLEY-4). Empty for skipped entries and unsplittable medleys.
 	ExpectedArtists []string
+	// MatchName is, for a split medley, its name with whitespace collapsed
+	// and any medley prefix removed (MEDLEY-2): the name matched whole
+	// (MEDLEY-3). "" for other kinds.
+	MatchName string
+	// Parts are a split medley's songs, in order, with skip-like parts
+	// dropped (MEDLEY-1). Never empty for a split medley; nil otherwise.
+	Parts []string
 }
 
 // IsCover reports whether setlist.fm credits the entry to another artist.
@@ -144,13 +157,13 @@ func classifyEntry(band string, se SourceEntry) Entry {
 		Name:   se.Name,
 		Note:   se.Note,
 		IsTape: se.Tape,
-		Kind:   Classify(se.Name),
 	}
+	e.Kind, e.MatchName, e.Parts = classify(se.Name)
 	original := strings.TrimSpace(se.CoverArtist)
 	if original != "" && normalize.Name(original) != normalize.Name(band) {
 		e.OriginalArtist = original
 	}
-	if e.Kind == KindSong {
+	if e.Kind == KindSong || e.Kind == KindSplitMedley {
 		e.ExpectedArtists = []string{band}
 		if e.IsCover() {
 			e.ExpectedArtists = append(e.ExpectedArtists, e.OriginalArtist)
@@ -159,19 +172,68 @@ func classifyEntry(band string, se SourceEntry) Entry {
 	return e
 }
 
-// Classify gives the kind of an entry from its name, applying spec §5.1,
-// then §5.2, then §5.3. Notes, tapes and covers don't affect the kind
-// (ENT-5, ENT-6).
+// Classify gives the kind of an entry from its name. A name with " / " is
+// split, and ENT-1 is applied to each part (MEDLEY-1); any other name gets
+// spec §5.1, then §5.2, then §5.3. Notes, tapes and covers don't affect the
+// kind (ENT-5, ENT-6).
 func Classify(name string) Kind {
+	k, _, _ := classify(name)
+	return k
+}
+
+// classify is Classify, plus a split medley's MatchName and Parts.
+func classify(name string) (k Kind, whole string, parts []string) {
+	if whole, parts, ok := split(name); ok {
+		if len(parts) == 0 {
+			return KindSkipped, "", nil // every part is skip-like
+		}
+		return KindSplitMedley, whole, parts
+	}
 	n := normalize.Name(name)
 	switch {
 	case isSkipped(n):
-		return KindSkipped
+		return KindSkipped, "", nil
 	case isMedley(n):
-		return KindMedley
+		return KindMedley, "", nil
 	default:
-		return KindSong
+		return KindSong, "", nil
 	}
+}
+
+// split applies MEDLEY-1 and MEDLEY-2. ok is false when name, with its
+// whitespace collapsed, has no " / ". Otherwise whole is that name without
+// a leading medley prefix (a segment up to the first ":", with no "/"
+// separator, that has the word "medley"), and parts are its pieces between
+// "/" separators, trimmed, without the skip-like ones (ENT-1) or a bare
+// "medley". A "/" inside a word (AC/DC) isn't a separator.
+func split(name string) (whole string, parts []string, ok bool) {
+	whole = strings.Join(strings.Fields(name), " ")
+	if !strings.Contains(whole, " / ") {
+		return "", nil, false
+	}
+	if i := strings.Index(whole, ":"); i >= 0 {
+		prefix := whole[:i]
+		if !slices.Contains(strings.Fields(prefix), "/") && hasMedleyWord(normalize.Name(prefix)) {
+			whole = strings.TrimSpace(whole[i+1:])
+		}
+	}
+	var cur []string
+	flush := func() {
+		p := strings.Join(cur, " ")
+		cur = nil
+		if n := normalize.Name(p); !isSkipped(n) && n != "medley" {
+			parts = append(parts, p)
+		}
+	}
+	for _, w := range strings.Fields(whole) {
+		if w == "/" {
+			flush()
+			continue
+		}
+		cur = append(cur, w)
+	}
+	flush()
+	return whole, parts, true
 }
 
 // isSkipped applies ENT-1 to a normalised name: no name, or a whole name
@@ -187,9 +249,11 @@ func isSkipped(n string) bool {
 // isMedley applies ENT-3 to a normalised name: it contains the word
 // "medley", or " / " between song names.
 func isMedley(n string) bool {
-	if strings.Contains(n, " / ") {
-		return true
-	}
+	return strings.Contains(n, " / ") || hasMedleyWord(n)
+}
+
+// hasMedleyWord reports whether a normalised name has the word "medley".
+func hasMedleyWord(n string) bool {
 	words := strings.FieldsFunc(n, func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 	})
@@ -209,18 +273,4 @@ func (s Show) Entries() []Entry {
 		all = append(all, set.Entries...)
 	}
 	return all
-}
-
-// Matchable is the number of matchable entries: those that are neither
-// skipped nor medleys (spec §1, ENT-2, ENT-4).
-func (s Show) Matchable() int {
-	n := 0
-	for _, set := range s.Sets {
-		for _, e := range set.Entries {
-			if e.Kind == KindSong {
-				n++
-			}
-		}
-	}
-	return n
 }

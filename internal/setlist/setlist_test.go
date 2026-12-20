@@ -80,9 +80,6 @@ func TestEntry_ENT2_SkippedNotNumberedOrCounted(t *testing.T) {
 	if want := []int{1, 0, 0, 2, 0}; !reflect.DeepEqual(got, want) {
 		t.Errorf("positions = %v, want %v", got, want)
 	}
-	if got := show.Matchable(); got != 2 {
-		t.Errorf("Matchable() = %d, want 2", got)
-	}
 }
 
 func TestEntry_ENT3_Medley(t *testing.T) {
@@ -90,10 +87,12 @@ func TestEntry_ENT3_Medley(t *testing.T) {
 		name string
 		want Kind
 	}{
-		{"Medley: A / B", KindMedley},
-		{"A / B", KindMedley},
-		{"Flying Whales / The Heaviest Matter of the Universe", KindMedley},
-		{"A  /  B", KindMedley}, // whitespace is collapsed first
+		// Names with " / " list their songs: split medleys (MEDLEY-1).
+		{"Medley: A / B", KindSplitMedley},
+		{"A / B", KindSplitMedley},
+		{"Flying Whales / The Heaviest Matter of the Universe", KindSplitMedley},
+		{"A  /  B", KindSplitMedley}, // whitespace is collapsed first
+		// Medleys that don't name their songs (MEDLEY-8).
 		{"Medley", KindMedley},
 		{"medley", KindMedley},
 		{"Old Songs Medley", KindMedley},
@@ -122,10 +121,10 @@ func TestEntry_ENT1_SkipBeforeMedley(t *testing.T) {
 	}
 }
 
-func TestEntry_ENT4_MedleyNotMatchable(t *testing.T) {
+func TestEntry_ENT4_MEDLEY8_UnsplittableMedleyNotMatchable(t *testing.T) {
 	show := one(
 		SourceEntry{Name: "Stranded"},
-		SourceEntry{Name: "Medley: A / B", CoverArtist: "Metallica", Tape: true},
+		SourceEntry{Name: "Old Songs Medley", CoverArtist: "Metallica", Tape: true},
 		SourceEntry{Name: "Silvera"},
 	)
 	es := show.Entries()
@@ -133,8 +132,8 @@ func TestEntry_ENT4_MedleyNotMatchable(t *testing.T) {
 	if m.Kind != KindMedley {
 		t.Fatalf("kind = %q, want medley", m.Kind)
 	}
-	if len(m.ExpectedArtists) != 0 {
-		t.Errorf("ExpectedArtists = %v, want none", m.ExpectedArtists)
+	if len(m.ExpectedArtists) != 0 || m.MatchName != "" || m.Parts != nil {
+		t.Errorf("ExpectedArtists = %v, MatchName = %q, Parts = %q; want none", m.ExpectedArtists, m.MatchName, m.Parts)
 	}
 	if m.Position != 2 {
 		t.Errorf("medley position = %d, want 2 (medleys are shown and numbered)", m.Position)
@@ -142,8 +141,78 @@ func TestEntry_ENT4_MedleyNotMatchable(t *testing.T) {
 	if es[2].Position != 3 {
 		t.Errorf("next position = %d, want 3", es[2].Position)
 	}
-	if got := show.Matchable(); got != 2 {
-		t.Errorf("Matchable() = %d, want 2", got)
+}
+
+func TestEntry_MEDLEY1_MEDLEY2_Split(t *testing.T) {
+	tests := []struct {
+		name  string
+		kind  Kind
+		whole string
+		parts []string
+	}{
+		{"A / B", KindSplitMedley, "A / B", []string{"A", "B"}},
+		{"  A  /  B ", KindSplitMedley, "A / B", []string{"A", "B"}},
+		{"The Comedown / (I Used to Make Out With) Medusa / Diamonds Aren't Forever / Re: They Have No Reflections",
+			KindSplitMedley,
+			"The Comedown / (I Used to Make Out With) Medusa / Diamonds Aren't Forever / Re: They Have No Reflections",
+			[]string{"The Comedown", "(I Used to Make Out With) Medusa", "Diamonds Aren't Forever", "Re: They Have No Reflections"}},
+		// MEDLEY-2: a prefix with the word "medley" is removed.
+		{"Medley: A / B", KindSplitMedley, "A / B", []string{"A", "B"}},
+		{"Old Songs Medley: A / B", KindSplitMedley, "A / B", []string{"A", "B"}},
+		{"MEDLEY:A / B", KindSplitMedley, "A / B", []string{"A", "B"}},
+		{"AC/DC Medley: A / B", KindSplitMedley, "A / B", []string{"A", "B"}},
+		// A "/" separator before the colon: the colon isn't a prefix's end.
+		{"Medley / : A / B", KindSplitMedley, "Medley / : A / B", []string{": A", "B"}},
+		{"Medley /: A / B", KindSplitMedley, "Medley /: A / B", []string{"Medley /: A", "B"}},
+		// …but not other colon prefixes.
+		{"Re: A / B", KindSplitMedley, "Re: A / B", []string{"Re: A", "B"}},
+		{"Remedley: A / B", KindSplitMedley, "Remedley: A / B", []string{"Remedley: A", "B"}},
+		// MEDLEY-1: skip-like and empty parts are dropped.
+		{"Battery / Drum Solo / One", KindSplitMedley, "Battery / Drum Solo / One", []string{"Battery", "One"}},
+		{"Battery / Drum Solo", KindSplitMedley, "Battery / Drum Solo", []string{"Battery"}},
+		{"A /  / B", KindSplitMedley, "A / / B", []string{"A", "B"}},
+		{"Jam / A / Improvisation", KindSplitMedley, "Jam / A / Improvisation", []string{"A"}},
+		{"Medley / A", KindSplitMedley, "Medley / A", []string{"A"}},
+		{"A / AC/DC", KindSplitMedley, "A / AC/DC", []string{"A", "AC/DC"}},
+		// Every part skip-like: skipped, as before.
+		{"Guitar Solo / Jam", KindSkipped, "", nil},
+		{"Medley: Drum Solo / Bass Solo", KindSkipped, "", nil},
+		// No " / ": classified as before.
+		{"Medley: Battery", KindMedley, "", nil},
+		{"AC/DC", KindSong, "", nil},
+		{"Medley Drum Solo", KindSkipped, "", nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := only(t, SourceEntry{Name: tt.name})
+			if e.Kind != tt.kind || e.MatchName != tt.whole || !reflect.DeepEqual(e.Parts, tt.parts) {
+				t.Errorf("got kind %q, whole %q, parts %q; want %q, %q, %q", e.Kind, e.MatchName, e.Parts, tt.kind, tt.whole, tt.parts)
+			}
+			if e.Name != tt.name {
+				t.Errorf("Name = %q, want it unchanged", e.Name)
+			}
+			if got := Classify(tt.name); got != tt.kind {
+				t.Errorf("Classify = %q, want %q", got, tt.kind)
+			}
+		})
+	}
+}
+
+func TestEntry_MEDLEY4_SplitMedleyInheritsArtistsAndTape(t *testing.T) {
+	show := one(
+		SourceEntry{Name: "Stranded"},
+		SourceEntry{Name: "A / B", CoverArtist: "Metallica", Tape: true},
+		SourceEntry{Name: "C / D"},
+	)
+	es := show.Entries()
+	if want := []string{band, "Metallica"}; !reflect.DeepEqual(es[1].ExpectedArtists, want) || !es[1].IsTape {
+		t.Errorf("cover medley: artists %v, tape %v; want %v, true", es[1].ExpectedArtists, es[1].IsTape, want)
+	}
+	if want := []string{band}; !reflect.DeepEqual(es[2].ExpectedArtists, want) {
+		t.Errorf("medley: artists %v, want %v", es[2].ExpectedArtists, want)
+	}
+	if es[1].Position != 2 || es[2].Position != 3 {
+		t.Errorf("positions %d, %d; want 2, 3 (one number per medley)", es[1].Position, es[2].Position)
 	}
 }
 
@@ -211,9 +280,6 @@ func TestEntry_ENT7_DuplicatesKept(t *testing.T) {
 	}
 	if want := []int{1, 2, 3, 4}; !reflect.DeepEqual(pos, want) {
 		t.Errorf("positions = %v, want %v", pos, want)
-	}
-	if got := show.Matchable(); got != 4 {
-		t.Errorf("Matchable() = %d, want 4", got)
 	}
 }
 
@@ -311,7 +377,7 @@ func TestShow_PREV3_PositionsRunAcrossSets(t *testing.T) {
 
 func TestShow_NoSets(t *testing.T) {
 	show := Build(header, nil)
-	if len(show.Sets) != 0 || len(show.Entries()) != 0 || show.Matchable() != 0 {
+	if len(show.Sets) != 0 || len(show.Entries()) != 0 {
 		t.Errorf("got %+v, want an empty show", show)
 	}
 }

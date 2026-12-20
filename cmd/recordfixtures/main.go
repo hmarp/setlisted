@@ -131,42 +131,34 @@ func record(ctx context.Context, sfm *setlistfm.Client, sp *spotify.Client, toke
 	}
 	show := sl.Show()
 	s := quality.Searches{Market: market, Recorded: time.Now().UTC().Format("2006-01-02")}
-	seen := map[[2]string]bool{}
-	var covers, tapes, medleys, skipped int
+	var covers, tapes, medleys, parts, skipped int
 	for _, e := range show.Entries() {
-		switch {
-		case e.Kind == setlist.KindSkipped:
+		switch e.Kind {
+		case setlist.KindSkipped:
 			skipped++
-		case e.Kind == setlist.KindMedley:
+		case setlist.KindMedley, setlist.KindSplitMedley:
 			medleys++
 		}
+		parts += len(e.Parts)
 		if e.IsTape {
 			tapes++
 		}
-		if e.Kind != setlist.KindSong {
-			continue
-		}
-		if e.IsCover() {
+		if (e.Kind == setlist.KindSong || e.Kind == setlist.KindSplitMedley) && e.IsCover() {
 			covers++
 		}
-		for _, artist := range e.ExpectedArtists {
-			k := [2]string{e.Name, artist}
-			if seen[k] {
-				continue // a repeated song (ENT-7) is searched once
-			}
-			seen[k] = true
-			cands, err := sp.SearchTracks(ctx, token, e.Name, artist, market)
-			if err != nil {
-				return fmt.Errorf("searching %q by %q: %w", e.Name, artist, err)
-			}
-			q, _ := spotify.Query(e.Name, artist)
-			rec := quality.Search{Track: e.Name, Artist: artist, Query: q, Results: []quality.Track{}}
-			for _, c := range cands {
-				rec.Results = append(rec.Results, quality.FromCandidate(c))
-			}
-			s.Searches = append(s.Searches, rec)
-			time.Sleep(searchPause)
+	}
+	for _, k := range searchPlan(show) {
+		cands, err := sp.SearchTracks(ctx, token, k.track, k.artist, market)
+		if err != nil {
+			return fmt.Errorf("searching %q by %q: %w", k.track, k.artist, err)
 		}
+		q, _ := spotify.Query(k.track, k.artist)
+		rec := quality.Search{Track: k.track, Artist: k.artist, Query: q, Results: []quality.Track{}}
+		for _, c := range cands {
+			rec.Results = append(rec.Results, quality.FromCandidate(c))
+		}
+		s.Searches = append(s.Searches, rec)
+		time.Sleep(searchPause)
 	}
 
 	dir := filepath.Join(out, show.ID)
@@ -183,9 +175,44 @@ func record(ctx context.Context, sfm *setlistfm.Client, sp *spotify.Client, toke
 	if _, err := os.Stat(filepath.Join(dir, quality.ExpectedFile)); err != nil {
 		note = " (no expected.json yet)"
 	}
-	fmt.Printf("%s  %s, %s, %s: %d matchable (%d covers, %d tapes), %d medleys, %d skipped; %d searches → %s%s\n",
-		show.ID, show.Band, show.Date, show.Venue, show.Matchable(), covers, tapes, medleys, skipped, len(s.Searches), dir, note)
+	fmt.Printf("%s  %s, %s, %s: %d covers, %d tapes, %d medleys (%d parts), %d skipped; %d searches → %s%s\n",
+		show.ID, show.Band, show.Date, show.Venue, covers, tapes, medleys, parts, skipped, len(s.Searches), dir, note)
 	return nil
+}
+
+// searchKey is one (track, artist) search, as the pipeline makes it.
+type searchKey struct{ track, artist string }
+
+// searchPlan lists every search the pipeline can make for show, in setlist
+// order, each once (a repeated song, ENT-7, is searched once): each song
+// under each of its expected artists, and for a split medley its whole name
+// and then each part, under each of its expected artists (MEDLEY-3,
+// MEDLEY-4). Both artists of a cover are searched, so the fallback data
+// exists even when the band's pass finds a match.
+func searchPlan(show setlist.Show) []searchKey {
+	var plan []searchKey
+	seen := map[searchKey]bool{}
+	add := func(track string, artists []string) {
+		for _, a := range artists {
+			k := searchKey{track, a}
+			if !seen[k] {
+				seen[k] = true
+				plan = append(plan, k)
+			}
+		}
+	}
+	for _, e := range show.Entries() {
+		switch e.Kind {
+		case setlist.KindSong:
+			add(e.Name, e.ExpectedArtists)
+		case setlist.KindSplitMedley:
+			add(e.MatchName, e.ExpectedArtists)
+			for _, p := range e.Parts {
+				add(p, e.ExpectedArtists)
+			}
+		}
+	}
+	return plan
 }
 
 // appToken gets a Spotify app access token (client-credentials flow). Error

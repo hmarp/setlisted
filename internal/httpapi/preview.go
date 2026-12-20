@@ -72,6 +72,18 @@ type previewEntryJSON struct {
 	Live           bool              `json:"live"`
 	OriginalArtist *string           `json:"originalArtist"`
 	Track          *previewTrackJSON `json:"track"`
+	// Parts is a split medley's songs (status "medley"), else null
+	// (MEDLEY-5).
+	Parts []previewPartJSON `json:"parts"`
+}
+
+// previewPartJSON is one song of a split medley (MEDLEY-4).
+type previewPartJSON struct {
+	Name           string            `json:"name"`
+	Status         pipeline.Status   `json:"status"`
+	Live           bool              `json:"live"`
+	OriginalArtist *string           `json:"originalArtist"`
+	Track          *previewTrackJSON `json:"track"`
 }
 
 type previewTrackJSON struct {
@@ -188,10 +200,10 @@ func buildPreview(show setlist.Show, results []pipeline.EntryResult) (previewJSO
 			Tour:       optional(show.Tour),
 			SetlistURL: show.URL,
 		},
-		Summary:  previewSummary{Matchable: show.Matchable()},
 		Sets:     []previewSetJSON{},
-		TrackIDs: []string{},
+		TrackIDs: pipeline.TrackIDs(results), // MEDLEY-7
 	}
+	p.Summary.Found, p.Summary.Matchable = pipeline.Tally(results) // MEDLEY-6
 
 	next := 0
 	for _, set := range show.Sets {
@@ -209,12 +221,7 @@ func buildPreview(show setlist.Show, results []pipeline.EntryResult) (previewJSO
 		}
 		out := previewSetJSON{Heading: set.Heading, Entries: make([]previewEntryJSON, 0, n)}
 		for _, res := range results[next : next+n] {
-			e := toPreviewEntry(res)
-			out.Entries = append(out.Entries, e)
-			if e.Track != nil {
-				p.Summary.Found++
-				p.TrackIDs = append(p.TrackIDs, e.Track.ID)
-			}
+			out.Entries = append(out.Entries, toPreviewEntry(res))
 		}
 		next += n
 		p.Sets = append(p.Sets, out)
@@ -236,14 +243,32 @@ func toPreviewEntry(r pipeline.EntryResult) previewEntryJSON {
 		Live:           r.Live,
 		OriginalArtist: optional(r.OriginalArtist),
 	}
-	if r.Track != nil && r.Status.Found() {
-		artists := r.Track.Artists
-		if artists == nil {
-			artists = []string{}
+	e.Track = toPreviewTrack(r.Status, r.Track)
+	if r.Status == pipeline.StatusMedley {
+		e.Parts = make([]previewPartJSON, 0, len(r.Parts))
+		for _, p := range r.Parts {
+			e.Parts = append(e.Parts, previewPartJSON{
+				Name:           p.Name,
+				Status:         p.Status,
+				Live:           p.Live,
+				OriginalArtist: e.OriginalArtist, // inherited (MEDLEY-4)
+				Track:          toPreviewTrack(p.Status, p.Track),
+			})
 		}
-		e.Track = &previewTrackJSON{ID: r.Track.ID, Title: r.Track.Title, Artists: artists, Album: r.Track.Album}
 	}
 	return e
+}
+
+// toPreviewTrack is t for a found status, else nil.
+func toPreviewTrack(s pipeline.Status, t *pipeline.Track) *previewTrackJSON {
+	if t == nil || !s.Found() {
+		return nil
+	}
+	artists := t.Artists
+	if artists == nil {
+		artists = []string{}
+	}
+	return &previewTrackJSON{ID: t.ID, Title: t.Title, Artists: artists, Album: t.Album}
 }
 
 // optional is nil for a blank string, so absent values are JSON null.

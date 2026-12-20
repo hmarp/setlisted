@@ -109,8 +109,21 @@ type Entry struct {
 	Tape bool `json:"tape,omitempty"`
 	// TrackID is the expected Spotify track for the found statuses.
 	TrackID string `json:"trackId,omitempty"`
+	// Parts are a split medley's songs, exactly for status medley
+	// (MEDLEY-4).
+	Parts []Part `json:"parts,omitempty"`
 	// Comment explains a judgement call, for the owner's review.
 	Comment string `json:"comment,omitempty"`
+}
+
+// Part is the expected outcome of one song of a split medley. Name
+// identifies it; Status, Live and TrackID are checked as for an Entry.
+type Part struct {
+	Name    string          `json:"name"`
+	Status  pipeline.Status `json:"status"`
+	Live    bool            `json:"live,omitempty"`
+	TrackID string          `json:"trackId,omitempty"`
+	Comment string          `json:"comment,omitempty"`
 }
 
 // ErrNoRecording means the fixture searcher was asked for a search that
