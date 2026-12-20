@@ -405,6 +405,34 @@ function entryRow(e) {
   if (e.note) li.append(el("span", "secondary", e.note));
 
   const labels = el("span", "labels");
+  if (e.status === "medley") {
+    labels.append(label("Medley"));
+  } else {
+    statusLabels(e, labels);
+  }
+  if (e.tape) labels.append(label("Tape"));
+  li.append(labels);
+  if (e.track) li.append(trackLine(e.track));
+
+  // MEDLEY-5: a split medley's songs, each with its own outcome.
+  if (e.status === "medley" && e.parts) {
+    const ul = el("ul", "parts");
+    for (const p of e.parts) {
+      const pli = el("li");
+      pli.append(el("span", "name", p.name));
+      const plabels = el("span", "labels");
+      statusLabels(p, plabels);
+      pli.append(plabels);
+      if (p.track) pli.append(trackLine(p.track));
+      ul.append(pli);
+    }
+    li.append(ul);
+  }
+  return li;
+}
+
+// statusLabels adds the PREV-4 labels for an entry's or a medley part's status.
+function statusLabels(e, labels) {
   switch (e.status) {
     case "found":
       labels.append(label("Found"));
@@ -423,13 +451,10 @@ function entryRow(e) {
       labels.append(label("Not found (medley)"));
       break;
   }
-  if (e.tape) labels.append(label("Tape"));
-  li.append(labels);
+}
 
-  if (e.track) {
-    li.append(el("span", "track", e.track.title + " — " + e.track.artists.join(", ") + " · " + e.track.album));
-  }
-  return li;
+function trackLine(t) {
+  return el("span", "track", t.title + " — " + t.artists.join(", ") + " · " + t.album);
 }
 
 // ---- Create and confirmation (PL-6 to PL-9, ERR-3, ERR-4) ----
