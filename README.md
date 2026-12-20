@@ -31,6 +31,7 @@ Work since the MVP is tracked in [GitHub issues](https://github.com/hmarp/setlis
    - The preview lists every song in setlist order.
    - Each song's Spotify match is labelled: Found, Live version, Cover → original artist, Tape, Not found or Not found (medley).
    - A medley whose name lists its songs (e.g. "A / B / C") is labelled Medley, with each song and its own match listed under it. Its found songs go into the playlist. A medley that doesn't name its songs is Not found (medley).
+   - Consecutive songs that Spotify only has as one combined track (e.g. "Home Invasion / Regret #9") are merged into one row labelled Combined track, and the track goes into the playlist once.
 5. **Create playlist** makes a new private playlist of the found songs in your Spotify library. **Open in Spotify** takes you to it.
 
 The app stores nothing about you. The login lasts until you close the browser, or for one hour. **Log out** ends it straight away. Setlist data comes from [setlist.fm](https://www.setlist.fm).
@@ -106,7 +107,7 @@ The market defaults to `GB`; set `SPOTIFY_TEST_MARKET` to change it. The token i
 
 ### Matching-quality tests
 
-`TestMatchingQuality` (`internal/quality`) runs the whole matching pipeline offline on real setlists recorded under [`testdata/quality/`](testdata/quality/) ([ADR-006](docs/adr/006-testing-strategy.md), spec §9 criterion 3). It's part of `go test ./...` and runs in CI. It fails if any found track isn't credited to the expected artist, if any entry's (or medley song's) status, Live or Tape label or track differs from the owner-reviewed `expected.json`, or if found / matchable is below 90% overall. To see the per-setlist table:
+`TestMatchingQuality` (`internal/quality`) runs the whole matching pipeline offline on real setlists recorded under [`testdata/quality/`](testdata/quality/) ([ADR-006](docs/adr/006-testing-strategy.md), spec §9 criterion 3). It's part of `go test ./...` and runs in CI. It fails if any found track isn't credited to the expected artist, if any entry's (or medley song's) status, Live or Tape label, track or combined entries differ from the owner-reviewed `expected.json`, or if found / matchable is below 90% overall. To see the per-setlist table:
 
 ```sh
 go test ./internal/quality -run TestMatchingQuality -v
