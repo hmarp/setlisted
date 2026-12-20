@@ -135,6 +135,12 @@ func titleMatches(entryName, title string) bool {
 // ok is false when nothing is left (MATCH-9). isLive is true when the chosen
 // track is a live version (labelled "Live version").
 func Choose(entryName, expectedArtist string, candidates []Candidate) (c Candidate, isLive bool, ok bool) {
+	return choose(func(cand Candidate) bool { return IsCandidate(entryName, expectedArtist, cand) }, candidates)
+}
+
+// choose is Choose with steps 2 to 5 applied to the candidates for which
+// isCandidate is true (step 1).
+func choose(isCandidate func(Candidate) bool, candidates []Candidate) (c Candidate, isLive bool, ok bool) {
 	type ranked struct {
 		c    Candidate
 		live bool
@@ -143,7 +149,7 @@ func Choose(entryName, expectedArtist string, candidates []Candidate) (c Candida
 	}
 	var kept []ranked
 	for _, cand := range candidates {
-		if !IsCandidate(entryName, expectedArtist, cand) {
+		if !isCandidate(cand) {
 			continue
 		}
 		v := Classify(cand)
