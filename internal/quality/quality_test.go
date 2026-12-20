@@ -109,7 +109,7 @@ func table(rs []quality.Report) string {
 func writeDraft(dir string, r quality.Report) error {
 	exp := quality.Expected{SetlistID: r.SetlistID, Comment: "DRAFT from the pipeline's own output: review every entry"}
 	for _, res := range r.Results {
-		e := quality.Entry{Position: res.Position, Name: res.Name, Status: res.Status, Live: res.Live, Tape: res.IsTape}
+		e := quality.Entry{Position: res.Position, Name: res.Name, Status: res.Status, Live: res.Live, Tape: res.IsTape, Combined: res.Combined}
 		if res.Track != nil {
 			e.TrackID = res.Track.ID
 			e.Comment = describe(res.Track)

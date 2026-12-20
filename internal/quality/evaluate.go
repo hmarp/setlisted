@@ -116,6 +116,9 @@ func compare(exp Expected, setlistID string, results []pipeline.EntryResult) []s
 		if e.Status == pipeline.StatusLive && !e.Live {
 			add("%s #%d %q: status live needs live: true", ExpectedFile, e.Position, e.Name)
 		}
+		if len(e.Combined) > 0 && !e.Status.Found() {
+			add("%s #%d %q: combined is only for the found statuses", ExpectedFile, e.Position, e.Name)
+		}
 		if (e.Status == pipeline.StatusMedley) != (len(e.Parts) > 0) {
 			add("%s #%d %q: parts are needed exactly for status medley", ExpectedFile, e.Position, e.Name)
 		}
@@ -140,6 +143,9 @@ func compare(exp Expected, setlistID string, results []pipeline.EntryResult) []s
 		diffs := outcomeDiffs(e.Status, e.Live, e.TrackID, r.Status, r.Live, r.Track)
 		if e.Tape != r.IsTape {
 			diffs = append(diffs, fmt.Sprintf("tape %t, got %t", e.Tape, r.IsTape))
+		}
+		if !slices.Equal(e.Combined, r.Combined) {
+			diffs = append(diffs, fmt.Sprintf("combined %q, got %q", e.Combined, r.Combined))
 		}
 		if len(diffs) > 0 {
 			add("#%d %q: %v", e.Position, e.Name, diffs)

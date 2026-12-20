@@ -24,6 +24,8 @@ func sampleFixture() Fixture {
 			{Name: "Medley: A / B"},
 			{Name: "Nothing"},
 			{Name: "Old Songs Medley"},
+			{Name: "C"},
+			{Name: "D"},
 		}}}},
 	}
 	m, d := "Metallica", "Diamond Head"
@@ -42,6 +44,8 @@ func sampleFixture() Fixture {
 			{Track: "A", Artist: m, Results: []Track{tr("a1", "A", m, "Album A")}},
 			{Track: "B", Artist: m},
 			{Track: "Nothing", Artist: m},
+			{Track: "C", Artist: m, Results: []Track{tr("cd1", "C / D", m, "Album CD")}},
+			{Track: "D", Artist: m},
 		}},
 		Expected: &Expected{SetlistID: "abc123", Entries: []Entry{
 			{Position: 1, Name: "Intro", Status: pipeline.StatusCoverFallback, Tape: true, TrackID: "e1"},
@@ -53,6 +57,7 @@ func sampleFixture() Fixture {
 			}},
 			{Position: 5, Name: "Nothing", Status: pipeline.StatusNotFound},
 			{Position: 6, Name: "Old Songs Medley", Status: pipeline.StatusNotFoundMedley},
+			{Position: 7, Name: "C / D", Status: pipeline.StatusFound, TrackID: "cd1", Combined: []string{"C", "D"}},
 		}},
 	}
 }
@@ -66,8 +71,9 @@ func TestEvaluate_AllAsExpected(t *testing.T) {
 		t.Fatalf("mismatches %v, wrong artist %v", r.Mismatches, r.WrongArtist)
 	}
 	// MEDLEY-6: the split medley's parts count, the other medley doesn't.
-	if r.Found != 4 || r.Matchable != 6 {
-		t.Errorf("found/matchable = %d/%d, want 4/6", r.Found, r.Matchable)
+	// COMBINE-8: the combined row counts once.
+	if r.Found != 5 || r.Matchable != 7 {
+		t.Errorf("found/matchable = %d/%d, want 5/7", r.Found, r.Matchable)
 	}
 }
 
@@ -81,10 +87,13 @@ func TestEvaluate_Mismatches(t *testing.T) {
 			f.Expected.Entries[4].Live = true
 			f.Expected.Entries[4].TrackID = "x"
 		}, "status live, got not_found"},
-		"track":      {func(f *Fixture) { f.Expected.Entries[1].TrackID = "other" }, `track "other", got b1`},
-		"tape label": {func(f *Fixture) { f.Expected.Entries[0].Tape = false }, "tape false, got true"},
-		"live label": {func(f *Fixture) { f.Expected.Entries[2].Live = true }, "live true, got false"},
-		"count":      {func(f *Fixture) { f.Expected.Entries = f.Expected.Entries[:4] }, "has 4 entries, the pipeline gave 6"},
+		"track":              {func(f *Fixture) { f.Expected.Entries[1].TrackID = "other" }, `track "other", got b1`},
+		"tape label":         {func(f *Fixture) { f.Expected.Entries[0].Tape = false }, "tape false, got true"},
+		"live label":         {func(f *Fixture) { f.Expected.Entries[2].Live = true }, "live true, got false"},
+		"count":              {func(f *Fixture) { f.Expected.Entries = f.Expected.Entries[:4] }, "has 4 entries, the pipeline gave 7"},
+		"combined names":     {func(f *Fixture) { f.Expected.Entries[6].Combined = []string{"D", "C"} }, `combined ["D" "C"], got ["C" "D"]`},
+		"combined missing":   {func(f *Fixture) { f.Expected.Entries[6].Combined = nil }, `combined [], got ["C" "D"]`},
+		"combined not found": {func(f *Fixture) { f.Expected.Entries[4].Combined = []string{"x", "y"} }, "combined is only for the found statuses"},
 		"part status": {func(f *Fixture) {
 			f.Expected.Entries[3].Parts[1].Status = pipeline.StatusFound
 			f.Expected.Entries[3].Parts[1].TrackID = "x"

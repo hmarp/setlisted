@@ -112,6 +112,10 @@ type Entry struct {
 	// Parts are a split medley's songs, exactly for status medley
 	// (MEDLEY-4).
 	Parts []Part `json:"parts,omitempty"`
+	// Combined are the setlist.fm names of the consecutive entries a row
+	// merges into one combined track (COMBINE-6), else empty. Name is then
+	// theirs joined with " / ".
+	Combined []string `json:"combined,omitempty"`
 	// Comment explains a judgement call, for the owner's review.
 	Comment string `json:"comment,omitempty"`
 }
