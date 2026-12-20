@@ -621,6 +621,9 @@ func TestCombine_COMBINE2_Candidate(t *testing.T) {
 		{"wrong order", track("1", "Regret #9 / Home Invasion"), false},
 		{"extra part", track("1", "Home Invasion / Regret #9 / Ancestral"), false},
 		{"one part", track("1", "Home Invasion"), false},
+		{"demo inside a part", track("1", "Home Invasion (Demo) / Regret #9"), false},
+		{"live inside a part", track("1", "Home Invasion - Live / Regret #9 (Remastered)"), false},
+		{"live inside the last part", track("1", "Home Invasion / Regret #9 (Live) [Bonus]"), false},
 		{"other artist", with(track("1", "Home Invasion / Regret #9"), func(c *Candidate) { c.Artists = []string{"Porcupine Tree"} }), false},
 	}
 	for _, c := range cases {

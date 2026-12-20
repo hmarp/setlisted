@@ -28,7 +28,9 @@ func CombinedParts(title string) []string {
 // consecutive entries named names (COMBINE-2): one of its credited artists
 // is the expected artist (MATCH-3), and its combined title has exactly
 // len(names) parts, each equal to the matching name under Title (MATCH-4).
-// A run has at least two entries.
+// A run has at least two entries. A part with a version suffix of its own
+// ("A (Demo) / B") is rejected: Classify only reads the whole title's
+// suffixes, so it couldn't exclude it (MATCH-5) or label it live (MATCH-6).
 func IsCombinedCandidate(names []string, expectedArtist string, c Candidate) bool {
 	if len(names) < 2 || !artistMatches(expectedArtist, c.Artists) {
 		return false
@@ -38,7 +40,7 @@ func IsCombinedCandidate(names []string, expectedArtist string, c Candidate) boo
 		return false
 	}
 	for i, n := range names {
-		if !titleMatches(n, parts[i]) {
+		if _, suffixes := splitTitle(parts[i]); len(suffixes) > 0 || !titleMatches(n, parts[i]) {
 			return false
 		}
 	}
