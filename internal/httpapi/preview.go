@@ -75,6 +75,9 @@ type previewEntryJSON struct {
 	// Parts is a split medley's songs (status "medley"), else null
 	// (MEDLEY-5).
 	Parts []previewPartJSON `json:"parts"`
+	// Combined is the setlist.fm names of the consecutive entries a row
+	// merges into one combined track, else null (COMBINE-6).
+	Combined []string `json:"combined"`
 }
 
 // previewPartJSON is one song of a split medley (MEDLEY-4).
@@ -183,12 +186,13 @@ func budgetUsedUp(ctx context.Context, op string, budget time.Duration, err erro
 // buildPreview turns the show and its match results (in setlist order,
 // skipped entries already dropped) into the response.
 //
-// Sets follow show.Sets: each set takes as many result rows as it has
-// non-skipped entries, so a set with nothing to show is left out (no
-// heading with nothing under it), and two adjacent sets that happen to
-// share a heading stay apart. If the rows don't line up with the show's
-// non-skipped entries (a bug), it returns an error rather than put rows
-// under the wrong heading.
+// Sets follow show.Sets: each set takes result rows until they stand for
+// as many entries as it has non-skipped ones, a combined row standing for
+// each entry it merges (COMBINE-6). So a set with nothing to show is left
+// out (no heading with nothing under it), and two adjacent sets that happen
+// to share a heading stay apart. If the rows don't line up with the show's
+// non-skipped entries (a bug, such as a combined row across sets), it
+// returns an error rather than put rows under the wrong heading.
 func buildPreview(show setlist.Show, results []pipeline.EntryResult) (previewJSON, error) {
 	p := previewJSON{
 		Show: previewShowJSON{
@@ -216,18 +220,21 @@ func buildPreview(show setlist.Show, results []pipeline.EntryResult) (previewJSO
 		if n == 0 {
 			continue
 		}
-		if next+n > len(results) {
-			return previewJSON{}, fmt.Errorf("%d result rows for at least %d entries", len(results), next+n)
-		}
 		out := previewSetJSON{Heading: set.Heading, Entries: make([]previewEntryJSON, 0, n)}
-		for _, res := range results[next : next+n] {
-			out.Entries = append(out.Entries, toPreviewEntry(res))
+		for used := 0; used < n; next++ {
+			if next >= len(results) {
+				return previewJSON{}, fmt.Errorf("%d result rows for more entries", len(results))
+			}
+			used += max(1, len(results[next].Combined))
+			if used > n {
+				return previewJSON{}, fmt.Errorf("result row %d spans two sets", next+1)
+			}
+			out.Entries = append(out.Entries, toPreviewEntry(results[next]))
 		}
-		next += n
 		p.Sets = append(p.Sets, out)
 	}
 	if next != len(results) {
-		return previewJSON{}, fmt.Errorf("%d result rows for %d entries", len(results), next)
+		return previewJSON{}, fmt.Errorf("%d result rows, %d used", len(results), next)
 	}
 	p.CanCreate = p.Summary.Found > 0 // PREV-7
 	return p, nil
@@ -242,6 +249,7 @@ func toPreviewEntry(r pipeline.EntryResult) previewEntryJSON {
 		Status:         r.Status,
 		Live:           r.Live,
 		OriginalArtist: optional(r.OriginalArtist),
+		Combined:       r.Combined,
 	}
 	e.Track = toPreviewTrack(r.Status, r.Track)
 	if r.Status == pipeline.StatusMedley {

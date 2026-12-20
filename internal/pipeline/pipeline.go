@@ -82,6 +82,11 @@ type EntryResult struct {
 	// Parts are a split medley's songs and their outcomes, in order, exactly
 	// when Status is StatusMedley (MEDLEY-4, MEDLEY-5); nil otherwise.
 	Parts []PartResult
+	// Combined are the setlist.fm names of the consecutive entries this row
+	// merges, in order, when they were matched to one combined Spotify
+	// track (COMBINE-6); nil otherwise. Name and Note are then theirs
+	// joined with " / ", and Status is a found one.
+	Combined []string
 }
 
 // PartResult is one song of a split medley and its outcome. It inherits
@@ -170,8 +175,11 @@ func MatchShowLimit(ctx context.Context, show setlist.Show, s Searcher, market s
 	var results []EntryResult
 	var songs []int // indexes into results of entries to resolve
 	var entries []setlist.Entry
-	for _, set := range show.Sets {
+	var rows []row // what COMBINE-1 needs of each result, in step with results
+	flat := 0
+	for si, set := range show.Sets {
 		for _, e := range set.Entries {
+			flat++
 			r := EntryResult{
 				Position:       e.Position,
 				SetHeading:     set.Heading,
@@ -190,6 +198,7 @@ func MatchShowLimit(ctx context.Context, show setlist.Show, s Searcher, market s
 				entries = append(entries, e)
 			}
 			results = append(results, r)
+			rows = append(rows, row{set: si, flat: flat, kind: e.Kind, artists: e.ExpectedArtists})
 		}
 	}
 	if len(songs) == 0 {
@@ -240,7 +249,7 @@ func MatchShowLimit(ctx context.Context, show setlist.Show, s Searcher, market s
 					fail(context.Cause(ctx))
 					return
 				}
-				if err := resolve(ctx, s, market, entries[i], &results[songs[i]]); err != nil {
+				if err := resolve(ctx, s, market, entries[i], &results[songs[i]], &rows[songs[i]]); err != nil {
 					fail(err)
 					return
 				}
@@ -255,20 +264,25 @@ func MatchShowLimit(ctx context.Context, show setlist.Show, s Searcher, market s
 		}
 		return nil, firstErr
 	}
-	return results, nil
+	return combine(results, rows), nil
 }
 
-// resolve matches e, a song or a split medley, and sets r's outcome.
-func resolve(ctx context.Context, s Searcher, market string, e setlist.Entry, r *EntryResult) error {
+// resolve matches e, a song or a split medley, and sets r's outcome. For a
+// song, it keeps the candidates of each pass in w.pools, for COMBINE-3.
+func resolve(ctx context.Context, s Searcher, market string, e setlist.Entry, r *EntryResult, w *row) error {
+	var pools [][]matching.Candidate
 	match := func(name string) (matching.Result, error) {
 		song := e
 		song.Kind, song.Name = setlist.KindSong, name
 		return matching.Resolve(song, func(artist string) ([]matching.Candidate, error) {
-			return s.SearchTracks(ctx, name, artist, market)
+			cands, err := s.SearchTracks(ctx, name, artist, market)
+			pools = append(pools, cands)
+			return cands, err
 		})
 	}
 	if e.Kind != setlist.KindSplitMedley {
 		res, err := match(e.Name)
+		w.pools = pools
 		if err != nil {
 			return err
 		}

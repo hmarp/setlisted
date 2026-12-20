@@ -410,6 +410,8 @@ function entryRow(e) {
   } else {
     statusLabels(e, labels);
   }
+  // COMBINE-6: consecutive entries matched to one combined track.
+  if (e.combined) labels.append(label("Combined track"));
   if (e.tape) labels.append(label("Tape"));
   li.append(labels);
   if (e.track) li.append(trackLine(e.track));

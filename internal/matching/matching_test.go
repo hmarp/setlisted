@@ -585,3 +585,97 @@ func TestMatch_EndToEnd_Show(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+// COMBINE-2: a combined title is split on " / " after its version suffixes
+// are removed, so a " / " inside a suffix isn't a separator.
+func TestCombine_COMBINE2_CombinedParts(t *testing.T) {
+	cases := []struct {
+		title string
+		want  []string
+	}{
+		{"Home Invasion / Regret #9", []string{"Home Invasion", "Regret #9"}},
+		{"Home Invasion / Regret #9 - Live", []string{"Home Invasion", "Regret #9"}},
+		{"A  /  B / C (Remastered 2011)", []string{"A", "B", "C"}},
+		{"Raining Blood - Live At The Lakeland Coliseum / 1991", nil},
+		{"AC/DC", nil},
+		{"Battery", nil},
+	}
+	for _, c := range cases {
+		if got := CombinedParts(c.title); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("CombinedParts(%q) = %q, want %q", c.title, got, c.want)
+		}
+	}
+}
+
+// COMBINE-2: the parts must equal the names exactly, in order and number,
+// under Title, and the artist must match (MATCH-3).
+func TestCombine_COMBINE2_Candidate(t *testing.T) {
+	names := []string{"Home Invasion", "Regret #9"}
+	cases := []struct {
+		name string
+		c    Candidate
+		want bool
+	}{
+		{"exact", track("1", "Home Invasion / Regret #9"), true},
+		{"normalised", track("1", "HOME INVASION / Regret 9"), true},
+		{"wrong order", track("1", "Regret #9 / Home Invasion"), false},
+		{"extra part", track("1", "Home Invasion / Regret #9 / Ancestral"), false},
+		{"one part", track("1", "Home Invasion"), false},
+		{"demo inside a part", track("1", "Home Invasion (Demo) / Regret #9"), false},
+		{"live inside a part", track("1", "Home Invasion - Live / Regret #9 (Remastered)"), false},
+		{"live inside the last part", track("1", "Home Invasion / Regret #9 (Live) [Bonus]"), false},
+		{"other artist", with(track("1", "Home Invasion / Regret #9"), func(c *Candidate) { c.Artists = []string{"Porcupine Tree"} }), false},
+	}
+	for _, c := range cases {
+		_, _, ok := ChooseCombined(names, "Metallica", []Candidate{c.c})
+		if ok != c.want {
+			t.Errorf("%s: ok = %v, want %v", c.name, ok, c.want)
+		}
+	}
+	if _, _, ok := ChooseCombined([]string{"Home Invasion"}, "Metallica", []Candidate{track("1", "Home Invasion")}); ok {
+		t.Error("a run of one entry must never match")
+	}
+}
+
+// COMBINE-4: the usual rules choose among combined candidates.
+func TestCombine_COMBINE4_Choosing(t *testing.T) {
+	names := []string{"A", "B"}
+	cands := []Candidate{
+		track("demo", "A / B - Demo"),
+		track("live", "A / B - Live"),
+		with(track("single", "A / B"), func(c *Candidate) { c.AlbumType = AlbumTypeSingle }),
+		with(track("late", "A / B"), func(c *Candidate) { c.ReleaseDate = "1999" }),
+		track("album", "A / B"),
+	}
+	c, live, ok := ChooseCombined(names, "Metallica", cands)
+	if !ok || c.ID != "album" || live {
+		t.Errorf("got %q live=%v ok=%v, want album studio", c.ID, live, ok)
+	}
+	c, live, ok = ChooseCombined(names, "Metallica", cands[:2])
+	if !ok || c.ID != "live" || !live {
+		t.Errorf("only live: got %q live=%v ok=%v, want the live version", c.ID, live, ok)
+	}
+	if _, _, ok := ChooseCombined(names, "Metallica", cands[:1]); ok {
+		t.Error("a demo must never be chosen (MATCH-5)")
+	}
+}
+
+// COMBINE-4: band pass first, then the original artist's (MATCH-2).
+func TestCombine_COMBINE4_ResolveCombined(t *testing.T) {
+	names := []string{"A", "B"}
+	artists := []string{"Metallica", "Diamond Head"}
+	dh := func(id string) Candidate {
+		return with(track(id, "A / B"), func(c *Candidate) { c.Artists = []string{"Diamond Head"} })
+	}
+	got := ResolveCombined(names, artists, [][]Candidate{{track("band", "A / B")}, {dh("dh")}})
+	if !got.Found || got.Track.ID != "band" || got.CoverFallback || got.Artist != "Metallica" {
+		t.Errorf("band pass: got %+v", got)
+	}
+	got = ResolveCombined(names, artists, [][]Candidate{{dh("dh-in-band-pass")}, {dh("dh")}})
+	if !got.Found || got.Track.ID != "dh" || !got.CoverFallback {
+		t.Errorf("cover fallback: got %+v", got)
+	}
+	if got := ResolveCombined(names, artists, [][]Candidate{nil}); got.Found {
+		t.Errorf("missing pools: got %+v, want not found", got)
+	}
+}
